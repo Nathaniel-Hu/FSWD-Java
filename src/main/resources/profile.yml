@@ -1,5 +1,5 @@
 # Personal information shown on the home page.
-# Edit the values below and restart the app to see your changes.
+# Edit the values below and save; with DevTools the running app picks up changes automatically.
 profile:
     # Shown in the browser tab
     page-title: Hello World
@@ -13,14 +13,35 @@ profile:
         Greetings! I am Nathaniel, and I recently got back from living abroad.
         I'm excited to get back into software development~
 
+        Just some quick background context: after finishing my undergraduate studies
+        in Software Engineering at McMaster University, I moved to southern/western
+        Taiwan and lived there for two years to do some volunteer work for my church.
+        
+        During that time, I stopped practicing software development (for the most part),
+        and instead focused on developing and refining my interpersonal skills. I came
+        to develop a great love for the people of Taiwan (as stubborn and traditional
+        as they might be). They are very kind and thoughtful people, polite but a little
+        evasive (most will not directly tell you "No" to your face). Oh, and my Chinese
+        definitely improved a lot (but now my friends and relatives say I sound Taiwanese
+        when I speak Mandarin hahaha~).
+    
+    # "Learn More" section
+    learn_more: |
+        Learn more about me by exploring this website or reaching out to me via the "Contact
+        Me" section.
+    
     # Contact section at the bottom of the page.
     # Leave email empty ("") to hide it; add, remove or reorder links freely.
+    # "icon" is optional: the name of a logo in src/main/resources/static/icons
+    # (e.g. "github" for github.svg). Leave it out for no icon.
     contact:
         email: nathanielhu2001@gmail.com
         links:
             - label: GitHub
+              icon: github
               url: https://github.com/Nathaniel-Hu
               text: github.com/Nathaniel-Hu
             - label: LinkedIn
+              icon: linkedin
               url: https://www.linkedin.com/in/nathaniel-hu/
               text: linkedin.com/in/nathaniel-hu

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<!--
+    Shared page pieces, pulled into each page with th:replace:
+      head(title)          - <head> with the theme script, stylesheet and page title
+      header(activePage)   - sticky nav bar; activePage highlights the matching link
+      footer               - "Contact Me" section, filled in from profile.yml
+-->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+    <head th:fragment="head(title)">
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title th:text="${title}">Page title</title>
+        <!-- Apply the saved theme before the page renders (dark by default) -->
+        <script>
+            (function () {
+                let theme = "dark";
+                try {
+                    theme = localStorage.getItem("theme") || "dark";
+                } catch (e) {}
+                document.documentElement.dataset.theme = theme;
+            })();
+        </script>
+        <link rel="stylesheet" th:href="@{/css/styles.css}" href="../../static/css/styles.css">
+        <script th:src="@{/js/theme.js}" src="../../static/js/theme.js" defer></script>
+    </head>
+    <body>
+        <header class="site-header" th:fragment="header(activePage)">
+            <nav class="site-nav" aria-label="Main">
+                <ul class="nav-links">
+                    <li><a th:href="@{/}" th:aria-current="${activePage == 'home'} ? 'page'">Home</a></li>
+                    <li><a th:href="@{/projects}" th:aria-current="${activePage == 'projects'} ? 'page'">Projects</a></li>
+                    <li><a th:href="@{/blog}" th:aria-current="${activePage == 'blog'} ? 'page'">Blog</a></li>
+                    <li><a th:href="@{/resume}" th:aria-current="${activePage == 'resume'} ? 'page'">Resume</a></li>
+                </ul>
+                <button id="theme-toggle" class="theme-toggle" type="button">Toggle theme</button>
+            </nav>
+        </header>
+
+        <footer class="contact" th:fragment="footer">
+            <h2>Contact Me</h2>
+            <ul>
+                <li th:if="${profile.contact.hasEmail()}">
+                    <span class="contact-icon" aria-hidden="true" th:style="'--icon: url(' + @{/icons/email.svg} + ')'"></span>
+                    Email: <a th:href="|mailto:${profile.contact.email}|" th:text="${profile.contact.email}">you@example.com</a>
+                </li>
+                <li th:each="link : ${profile.contact.links}">
+                    <span class="contact-icon" aria-hidden="true" th:if="${link.hasIcon()}"
+                          th:classappend="|icon-${link.icon}|"
+                          th:style="'--icon: url(' + @{/icons/{name}.svg(name=${link.icon})} + ')'"></span>
+                    <span th:text="|${link.label}:|">Link:</span>
+                    <a th:href="${link.url}" th:text="${link.text}" target="_blank" rel="noopener">example.com</a>
+                </li>
+            </ul>
+        </footer>
+    </body>
+</html>

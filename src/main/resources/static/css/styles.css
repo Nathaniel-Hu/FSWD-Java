@@ -5,20 +5,26 @@
     color-scheme: dark;
     --color-bg: #121212;
     --color-text: #e6e6e6;
-    --color-footer-bg: #1e1e1e;
+    --color-text-muted: #9a9a9a;
+    --color-footer-bg: #181818;
     --color-footer-text: #e6e6e6;
     --color-link: #8ecbff;
     --color-border: #333;
+    --color-nav-bg: #181818;
+    --color-nav-hover: #2a2a2a;
 }
 
 :root[data-theme="light"] {
     color-scheme: light;
     --color-bg: #fafafa;
     --color-text: #222;
-    --color-footer-bg: #222;
-    --color-footer-text: #eee;
+    --color-text-muted: #666;
+    --color-footer-bg: #ececec;
+    --color-footer-text: #222;
     --color-link: #0b62c4;
     --color-border: #ccc;
+    --color-nav-bg: #ffffff;
+    --color-nav-hover: #ececec;
 }
 
 /* ---------- Layout ---------- */
@@ -27,13 +33,14 @@
     box-sizing: border-box;
 }
 
-html,
-body {
+html {
     height: 100%;
-    margin: 0;
 }
 
 body {
+    /* min-height (not height) so the sticky nav stays stuck past the first screen */
+    min-height: 100%;
+    margin: 0;
     display: flex;
     flex-direction: column;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -64,12 +71,57 @@ main {
     margin-bottom: 0.5rem;
 }
 
+/* ---------- Navigation bar ---------- */
+
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background-color: var(--color-nav-bg);
+    border-bottom: 1px solid var(--color-border);
+    transition: background-color 0.2s ease;
+}
+
+.site-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0.6rem 1.5rem;
+}
+
+.nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.nav-links a {
+    display: block;
+    padding: 0.35rem 0.8rem;
+    border-radius: 6px;
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.nav-links a:hover {
+    background-color: var(--color-nav-hover);
+}
+
+.nav-links a[aria-current="page"] {
+    font-weight: 600;
+    color: var(--color-link);
+}
+
 /* ---------- Theme toggle ---------- */
 
 .theme-toggle {
-    position: fixed;
-    top: 1rem;
-    right: 1rem;
+    flex-shrink: 0;
     padding: 0.4rem 0.8rem;
     font: inherit;
     font-size: 0.9rem;
@@ -92,22 +144,41 @@ main {
     color: var(--color-footer-text);
     background-color: var(--color-footer-bg);
     border-top: 1px solid var(--color-border);
+    transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .contact h2 {
     margin-top: 0;
 }
 
+/* Contact items sit side by side and wrap onto new lines on narrow screens */
 .contact ul {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem 2.5rem;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-.contact li {
-    margin: 0.25rem 0;
+/*
+ * Logo icons: each SVG in /icons is used as a mask and filled with the text color,
+ * so icons follow the light/dark theme. The page sets --icon to the SVG's URL.
+ * Icons are from Font Awesome Free (CC BY 4.0); attribution is kept inside each SVG.
+ */
+.contact-icon {
+    display: inline-block;
+    width: 1.1em;
+    height: 1.1em;
+    margin-right: 0.4rem;
+    vertical-align: -0.15em;
+    background-color: currentColor;
+    mask: var(--icon) center / contain no-repeat;
 }
 
-.contact a {
-    color: #8ecbff;
+/* Full-color logos: show the SVG's own colors instead of the theme's text color */
+.contact-icon.icon-linkedin {
+    mask: none;
+    background: var(--icon) center / contain no-repeat;
 }

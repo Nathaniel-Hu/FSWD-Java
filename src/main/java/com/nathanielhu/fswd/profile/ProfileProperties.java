@@ -1,9 +1,10 @@
 package com.nathanielhu.fswd.profile;
 
-import java.util.Arrays;
 import java.util.List;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
+
+import com.nathanielhu.fswd.content.Paragraphs;
 
 /**
  * Personal information displayed on the home page, bound from the {@code profile.*}
@@ -14,10 +15,12 @@ public record ProfileProperties(
         String pageTitle,
         String greeting,
         String about,
+        String learnMore,
         Contact contact) {
 
     public ProfileProperties {
         about = (about == null) ? "" : about;
+        learnMore = (learnMore == null) ? "" : learnMore;
         contact = (contact == null) ? new Contact(null, null) : contact;
     }
 
@@ -26,10 +29,7 @@ public record ProfileProperties(
      * single line breaks within a paragraph are joined with a space.
      */
     public List<String> aboutParagraphs() {
-        return Arrays.stream(about.split("\\R\\s*\\R"))
-                .map(paragraph -> paragraph.strip().replaceAll("\\s+", " "))
-                .filter(paragraph -> !paragraph.isEmpty())
-                .toList();
+        return Paragraphs.split(about);
     }
 
     public record Contact(String email, List<Link> links) {
@@ -43,6 +43,10 @@ public record ProfileProperties(
         }
     }
 
-    public record Link(String label, String url, String text) {
+    public record Link(String label, String icon, String url, String text) {
+
+        public boolean hasIcon() {
+            return icon != null && !icon.isBlank();
+        }
     }
 }

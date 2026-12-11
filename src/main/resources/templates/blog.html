@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<!-- Content comes from src/main/resources/blog.yml; edit that file, not this one. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{fragments/layout :: head(${page.pageTitle})}"></head>
+    <body>
+        <header th:replace="~{fragments/layout :: header('blog')}"></header>
+
+        <main>
+            <h1 th:text="${page.heading}">Heading</h1>
+            <p th:each="paragraph : ${page.introParagraphs()}" th:text="${paragraph}">
+                Intro text.
+            </p>
+        </main>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </body>
+</html>

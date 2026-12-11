@@ -1,0 +1,14 @@
+# Content for the Blog page (/blog).
+# Edit the values below and save; with DevTools the running app picks up changes automatically.
+pages:
+    blog:
+        # Shown in the browser tab
+        page-title: Blog
+
+        # Main heading at the top of the page
+        heading: Blog
+
+        # Intro text. Keep the "|" and indent the text below it.
+        # Leave a blank line between paragraphs; single line breaks are joined with a space.
+        intro: |
+            Coming soon: posts about what I'm learning and working on.
