@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- Content comes from src/main/resources/profile.yml; edit that file, not this one. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title th:text="${profile.pageTitle}">Hello World</title>
+        <!-- Apply the saved theme before the page renders (dark by default) -->
+        <script>
+            (function () {
+                let theme = "dark";
+                try {
+                    theme = localStorage.getItem("theme") || "dark";
+                } catch (e) {}
+                document.documentElement.dataset.theme = theme;
+            })();
+        </script>
+        <link rel="stylesheet" th:href="@{/css/styles.css}" href="../static/css/styles.css">
+    </head>
+    <body>
+        <button id="theme-toggle" class="theme-toggle" type="button">Toggle theme</button>
+
+        <main>
+            <section class="hero">
+                <h1 th:text="${profile.greeting}">Hello, World!</h1>
+            </section>
+
+            <section class="about" th:if="${!profile.aboutParagraphs().isEmpty()}">
+                <h2>About Me</h2>
+                <p th:each="paragraph : ${profile.aboutParagraphs()}" th:text="${paragraph}">
+                    A short blurb about me.
+                </p>
+            </section>
+        </main>
+
+        <footer class="contact">
+            <h2>Contact</h2>
+            <ul>
+                <li th:if="${profile.contact.hasEmail()}">
+                    Email: <a th:href="|mailto:${profile.contact.email}|" th:text="${profile.contact.email}">you@example.com</a>
+                </li>
+                <li th:each="link : ${profile.contact.links}">
+                    <span th:text="|${link.label}:|">Link:</span>
+                    <a th:href="${link.url}" th:text="${link.text}" target="_blank" rel="noopener">example.com</a>
+                </li>
+            </ul>
+        </footer>
+
+        <script th:src="@{/js/theme.js}" src="../static/js/theme.js"></script>
+    </body>
+</html>

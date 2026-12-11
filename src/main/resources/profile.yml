@@ -1,0 +1,26 @@
+# Personal information shown on the home page.
+# Edit the values below and restart the app to see your changes.
+profile:
+    # Shown in the browser tab
+    page-title: Hello World
+
+    # Main heading at the top of the page
+    greeting: Hello, World!
+
+    # "About Me" section. Keep the "|" after "about:" and indent the text below it.
+    # Leave a blank line between paragraphs; single line breaks are joined with a space.
+    about: |
+        Greetings! I am Nathaniel, and I recently got back from living abroad.
+        I'm excited to get back into software development~
+
+    # Contact section at the bottom of the page.
+    # Leave email empty ("") to hide it; add, remove or reorder links freely.
+    contact:
+        email: nathanielhu2001@gmail.com
+        links:
+            - label: GitHub
+              url: https://github.com/Nathaniel-Hu
+              text: github.com/Nathaniel-Hu
+            - label: LinkedIn
+              url: https://www.linkedin.com/in/nathaniel-hu/
+              text: linkedin.com/in/nathaniel-hu
