@@ -1,0 +1,15 @@
+# Content for the Scripture page (/scripture).
+# Edit the values below and save; with DevTools the running app picks up changes automatically.
+# The scriptures themselves are stored in the database: add them with POST /api/scriptures.
+pages:
+    scripture:
+        # Shown in the browser tab
+        page-title: Scripture
+
+        # Main heading at the top of the page
+        heading: Scripture
+
+        # Intro text. Keep the "|" and indent the text below it.
+        # Leave a blank line between paragraphs; single line breaks are joined with a space.
+        intro: |
+            A few of my favourite scriptures, one at a time.

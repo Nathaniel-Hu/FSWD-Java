@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<!--
+    Heading and intro come from src/main/resources/scripture.yml; the scriptures come from the database.
+    The first scripture is filled in by the server. js/scripture.js then uses the REST API:
+      - "Show another" gets a random scripture (GET /api/scriptures/random)
+      - for a logged-in admin only:
+          "Add a scripture" form         -> POST   /api/scriptures
+          "Edit", then "Save changes"    -> GET    /api/scriptures/{id} to fill the form, then PUT /api/scriptures/{id}
+          "Delete"                       -> DELETE /api/scriptures/{id}
+    The script finds the parts of the page by the element ids below.
+-->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{fragments/layout :: head(${page.pageTitle})}"></head>
+    <body>
+        <header th:replace="~{fragments/layout :: header('scripture')}"></header>
+
+        <main>
+            <h1 th:text="${page.heading}">Heading</h1>
+            <p th:each="paragraph : ${page.introParagraphs()}" th:text="${paragraph}">
+                Intro text.
+            </p>
+
+            <!-- Always in the page (hidden while empty) so a newly added scripture can be shown -->
+            <div aria-live="polite">
+                <figure id="scripture" class="scripture" th:hidden="${scripture == null}"
+                        th:data-id="${scripture?.id}" th:data-api="@{/api/scriptures/random}">
+                    <blockquote>
+                        <p id="scripture-text" th:text="${scripture?.text}">Scripture text.</p>
+                    </blockquote>
+                    <figcaption>
+                        <cite id="scripture-reference" th:text="${scripture?.reference()}">Book 1:1</cite>
+                        <span id="scripture-translation" class="scripture-translation"
+                              th:text="${scripture?.translation}" th:hidden="${scripture?.translation == null}">KJV</span>
+                    </figcaption>
+                    <p id="scripture-note" class="scripture-note"
+                       th:text="${scripture?.note}" th:hidden="${scripture?.note == null}">A personal note.</p>
+                </figure>
+
+                <p id="scripture-empty" class="scripture-empty" th:hidden="${scripture != null}">
+                    No scriptures have been added yet.
+                </p>
+            </div>
+
+            <div class="scripture-controls">
+                <button id="scripture-next" class="button" type="button" th:hidden="${scripture == null}">Show another</button>
+                <!-- Admin only: act on the scripture currently shown -->
+                <th:block th:if="${isAdmin}">
+                    <button id="scripture-edit" class="button" type="button" th:hidden="${scripture == null}">Edit</button>
+                    <button id="scripture-delete" class="button button-danger" type="button" th:hidden="${scripture == null}">Delete</button>
+                </th:block>
+            </div>
+            <p id="scripture-status" class="form-status" role="status"></p>
+
+            <!--
+                Admin only. The same form adds a new scripture (POST) or, after clicking "Edit",
+                saves changes to the shown one (PUT); the script switches its heading and buttons.
+                The CSRF token proves the request comes from this page, not another site.
+            -->
+            <section class="scripture-admin" th:if="${isAdmin}">
+                <h2 id="scripture-form-heading">Add a scripture</h2>
+                <form id="scripture-form" class="scripture-form" novalidate
+                      th:data-api="@{/api/scriptures}"
+                      th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}">
+                    <div class="form-row">
+                        <label class="field field-wide">
+                            Book
+                            <input name="book" type="text" required maxlength="50" placeholder="John">
+                            <span class="field-error" data-error-for="book"></span>
+                        </label>
+                        <label class="field">
+                            Chapter
+                            <input name="chapter" type="number" required min="1" placeholder="3">
+                            <span class="field-error" data-error-for="chapter"></span>
+                        </label>
+                        <label class="field">
+                            Verse
+                            <input name="verseStart" type="number" required min="1" placeholder="16">
+                            <span class="field-error" data-error-for="verseStart"></span>
+                        </label>
+                        <label class="field">
+                            To verse <span class="optional">(optional)</span>
+                            <input name="verseEnd" type="number" min="1" placeholder="17">
+                            <!-- "verseRangeValid" is the server's check that verseEnd isn't before verseStart -->
+                            <span class="field-error" data-error-for="verseEnd verseRangeValid"></span>
+                        </label>
+                    </div>
+
+                    <label class="field">
+                        Text
+                        <textarea name="text" rows="4" required maxlength="2000"></textarea>
+                        <span class="field-error" data-error-for="text"></span>
+                    </label>
+
+                    <label class="field">
+                        Translation <span class="optional">(optional)</span>
+                        <input name="translation" type="text" maxlength="20" placeholder="KJV">
+                        <span class="field-error" data-error-for="translation"></span>
+                    </label>
+
+                    <label class="field">
+                        Note <span class="optional">(optional, shown under the scripture)</span>
+                        <textarea name="note" rows="2" maxlength="1000"></textarea>
+                        <span class="field-error" data-error-for="note"></span>
+                    </label>
+
+                    <div class="form-actions">
+                        <button id="scripture-form-submit" class="button" type="submit">Add scripture</button>
+                        <button id="scripture-form-cancel" class="button" type="button" hidden>Cancel editing</button>
+                        <p id="scripture-form-status" class="form-status" role="status"></p>
+                    </div>
+                </form>
+
+                <form class="logout" method="post" th:action="@{/logout}">
+                    <button class="link-button" type="submit">Log out</button>
+                </form>
+            </section>
+
+            <p class="admin-login" th:unless="${isAdmin}">
+                <a th:href="@{/login}">Admin log in</a>
+            </p>
+        </main>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
+
+        <script th:src="@{/js/scripture.js}" src="../static/js/scripture.js"></script>
+    </body>
+</html>
