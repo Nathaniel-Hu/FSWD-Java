@@ -27,6 +27,9 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+# Local H2 database files (see spring.datasource.url)
+/data/
+
 # IDEs
 .idea/
 *.iml
