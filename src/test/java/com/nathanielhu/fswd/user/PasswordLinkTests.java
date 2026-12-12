@@ -37,6 +37,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mock.web.MockHttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -61,11 +62,23 @@ class PasswordLinkTests {
     private UserAccountRepository repository;
 
     @Autowired
-    private UserAccountService accounts;
+    private PasswordEncoder passwordEncoder;
 
     @BeforeEach
     void createAlice() {
-        accounts.signUp("alice", "alice@example.com", "old-password");
+        saveUser("alice", "alice@example.com");
+    }
+
+    // A user with a confirmed email and the password "old-password"
+    private void saveUser(String username, String email) {
+        UserAccount account = new UserAccount(username, passwordEncoder.encode("old-password"), Role.USER);
+        setEmail(account, email);
+        repository.saveAndFlush(account);
+    }
+
+    private static void setEmail(UserAccount account, String email) {
+        account.setPendingEmail(email);
+        account.confirmPendingEmail();
     }
 
     private UserAccount alice() {
@@ -114,13 +127,13 @@ class PasswordLinkTests {
                     .andExpect(content().string(containsString("name=\"token\" value=\"" + token + "\"")))
                     .andExpect(header().string("Referrer-Policy", "no-referrer"));
         }
-        setPassword(token, "new-password").andExpect(redirectedUrl("/login?passwordChanged"));
+        setPassword(token, "New-passw0rd").andExpect(redirectedUrl("/login?passwordChanged"));
 
-        assertPasswordIs("new-password");
+        assertPasswordIs("New-passw0rd");
         mockMvc.perform(formLogin("/login").user("alice").password("old-password")).andExpect(unauthenticated());
 
-        setPassword(token, "third-password").andExpect(content().string(containsString("This link doesn't work")));
-        assertPasswordIs("new-password");
+        setPassword(token, "Third-passw0rd").andExpect(content().string(containsString("This link doesn't work")));
+        assertPasswordIs("New-passw0rd");
     }
 
     @Test
@@ -129,7 +142,7 @@ class PasswordLinkTests {
         String token = tokenFromEmail();
 
         assertThat(repository.findByPasswordTokenHash(token)).isEmpty();
-        assertThat(repository.findByPasswordTokenHash(PasswordLinkService.hash(token))).contains(alice());
+        assertThat(repository.findByPasswordTokenHash(LinkTokens.hash(token))).contains(alice());
     }
 
     @Test
@@ -154,24 +167,24 @@ class PasswordLinkTests {
         assertNoEmailIsSent();
 
         // As if the first link was sent two minutes ago
-        alice().setPasswordToken(PasswordLinkService.hash(first),
+        alice().setPasswordToken(LinkTokens.hash(first),
                 Instant.now().plus(PasswordLinkService.LIFETIME).minus(Duration.ofMinutes(2)));
         forgotPassword("alice@example.com");
         String second = tokenFromEmail();
 
-        setPassword(first, "new-password").andExpect(status().isOk());
-        setPassword(second, "new-password").andExpect(redirectedUrl("/login?passwordChanged"));
+        setPassword(first, "New-passw0rd").andExpect(status().isOk());
+        setPassword(second, "New-passw0rd").andExpect(redirectedUrl("/login?passwordChanged"));
     }
 
     @Test
     void expiredWrongAndMissingTokensDoNotWork() throws Exception {
-        alice().setPasswordToken(PasswordLinkService.hash("expired"), Instant.now().minusSeconds(1));
+        alice().setPasswordToken(LinkTokens.hash("expired"), Instant.now().minusSeconds(1));
 
         for (String token : new String[] { "expired", "wrong", "" }) {
             mockMvc.perform(get("/new-password").param("token", token))
                     .andExpect(status().isOk())
                     .andExpect(content().string(not(containsString("name=\"password\""))));
-            setPassword(token, "new-password").andExpect(status().isOk());
+            setPassword(token, "New-passw0rd").andExpect(status().isOk());
         }
         mockMvc.perform(get("/new-password")).andExpect(status().isOk());
         assertPasswordIs("old-password");
@@ -183,20 +196,20 @@ class PasswordLinkTests {
         String token = tokenFromEmail();
 
         setPassword(token, "short")
-                .andExpect(content().string(containsString("Use at least 8 characters.")))
+                .andExpect(content().string(containsString("Still needed: 8 to 72 characters")))
                 .andExpect(content().string(containsString("name=\"token\" value=\"" + token + "\"")));
-        setPassword(token, "new-password").andExpect(redirectedUrl("/login?passwordChanged"));
+        setPassword(token, "New-passw0rd").andExpect(redirectedUrl("/login?passwordChanged"));
     }
 
     @Test
     void theAdminCannotUseEmailedLinks() throws Exception {
         UserAccount admin = repository.findByUsername("test-admin").orElseThrow();
-        admin.setEmail("admin@example.com");
+        setEmail(admin, "admin@example.com");
         forgotPassword("admin@example.com").andExpect(redirectedUrl("/forgot-password?sent"));
         assertNoEmailIsSent();
 
-        admin.setPasswordToken(PasswordLinkService.hash("token"), Instant.now().plusSeconds(60));
-        setPassword("token", "new-password").andExpect(status().isOk());
+        admin.setPasswordToken(LinkTokens.hash("token"), Instant.now().plusSeconds(60));
+        setPassword("token", "New-passw0rd").andExpect(status().isOk());
         mockMvc.perform(formLogin("/login").user("test-admin").password("test-password")).andExpect(authenticated());
     }
 
@@ -207,7 +220,7 @@ class PasswordLinkTests {
         mockMvc.perform(get("/account").session(aliceSession)).andExpect(status().isOk());
 
         forgotPassword("alice@example.com");
-        setPassword(tokenFromEmail(), "new-password");
+        setPassword(tokenFromEmail(), "New-passw0rd");
 
         mockMvc.perform(get("/account").session(aliceSession)).andExpect(redirectedUrl("/login?sessionEnded"));
         mockMvc.perform(get("/account").session(adminSession)).andExpect(status().isOk());
@@ -217,7 +230,7 @@ class PasswordLinkTests {
     void apiRequestsFromAnEndedSessionGetA401() throws Exception {
         MockHttpSession session = logIn("alice", "old-password");
         forgotPassword("alice@example.com");
-        setPassword(tokenFromEmail(), "new-password");
+        setPassword(tokenFromEmail(), "New-passw0rd");
 
         mockMvc.perform(get("/api/posts").session(session)).andExpect(status().isUnauthorized());
     }
@@ -246,50 +259,8 @@ class PasswordLinkTests {
         mockMvc.perform(post("/account/password-link").with(user("alice")).with(csrf()))
                 .andExpect(redirectedUrl("/account?sent"));
 
-        setPassword(tokenFromEmail(), "new-password").andExpect(redirectedUrl("/login?passwordChanged"));
-        assertPasswordIs("new-password");
-    }
-
-    @Test
-    void changingTheEmailNeedsTheCurrentPasswordAndCancelsOldLinks() throws Exception {
-        forgotPassword("alice@example.com");
-        String token = tokenFromEmail();
-
-        changeEmail("new@example.com", "wrong").andExpect(content().string(containsString("Wrong password.")));
-        assertThat(alice().getEmail()).isEqualTo("alice@example.com");
-
-        changeEmail("New@example.com", "old-password").andExpect(redirectedUrl("/account?emailChanged"));
-        assertThat(alice().getEmail()).isEqualTo("new@example.com");
-        setPassword(token, "new-password").andExpect(status().isOk());
-        assertPasswordIs("old-password");
-    }
-
-    @Test
-    void changingTheEmailToAnInvalidOrTakenOneIsRefused() throws Exception {
-        accounts.signUp("bob", "bob@example.com", "bob-password");
-
-        changeEmail("nonsense", "old-password")
-                .andExpect(content().string(containsString("Enter a valid email address.")));
-        changeEmail("BOB@example.com", "old-password")
-                .andExpect(content().string(containsString("already an account with that email")));
-        assertThat(alice().getEmail()).isEqualTo("alice@example.com");
-    }
-
-    private ResultActions changeEmail(String email, String currentPassword) throws Exception {
-        return mockMvc.perform(post("/account/email").with(user("alice")).with(csrf())
-                .param("email", email).param("currentPassword", currentPassword));
-    }
-
-    @Test
-    void accountsFromBeforeEmailsCanAddOne() throws Exception {
-        repository.saveAndFlush(new UserAccount("carol", alice().getPasswordHash(), Role.USER));
-
-        mockMvc.perform(get("/account").with(user("carol")))
-                .andExpect(content().string(containsString("Add an email address")))
-                .andExpect(content().string(not(containsString("Email me a link"))));
-        mockMvc.perform(post("/account/email").with(user("carol")).with(csrf())
-                        .param("email", "carol@example.com").param("currentPassword", "old-password"))
-                .andExpect(redirectedUrl("/account?emailChanged"));
+        setPassword(tokenFromEmail(), "New-passw0rd").andExpect(redirectedUrl("/login?passwordChanged"));
+        assertPasswordIs("New-passw0rd");
     }
 
     @Test

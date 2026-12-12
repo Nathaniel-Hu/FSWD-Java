@@ -1,13 +1,7 @@
 package com.nathanielhu.fswd.user;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Base64;
-import java.util.HexFormat;
 import java.util.Optional;
 
 import org.springframework.security.core.session.SessionInformation;
@@ -19,12 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Creates and checks the emailed links for setting a new password. Each link contains a random
- * token that works once, for 30 minutes. A user has at most one working link: a new one
+ * token (see LinkTokens) that works once, for 30 minutes. A user has at most one working link: a new one
  * replaces the last.
- *
- * <p>Only a hash of the token is stored, so someone who can read the database can't use it to
- * take over accounts. (A fast hash is fine here, unlike for passwords: a token is far too
- * random to guess.)
  *
  * <p>The admin can't use these links, because the admin's password comes from ADMIN_PASSWORD
  * (see AdminAccountSetup), which would undo the change at the next restart.
@@ -34,12 +24,6 @@ public class PasswordLinkService {
 
     static final Duration LIFETIME = Duration.ofMinutes(30);
 
-    // Stops someone from flooding a user's inbox by asking for links over and over
-    private static final Duration WAIT_BETWEEN_LINKS = Duration.ofMinutes(1);
-
-    private static final int TOKEN_BYTES = 32;
-
-    private final SecureRandom random = new SecureRandom();
     private final UserAccountRepository repository;
     private final PasswordEncoder passwordEncoder;
     private final SessionRegistry sessions;
@@ -53,30 +37,25 @@ public class PasswordLinkService {
 
     /** A new link for the account with this email, or empty if there is none or it must wait. */
     @Transactional
-    Optional<PasswordLink> createForEmail(String email) {
+    Optional<EmailedLink> createForEmail(String email) {
         return repository.findByEmail(UserAccount.normalize(email)).flatMap(this::create);
     }
 
     /** A new link for this user, or empty if they have no email address or must wait. */
     @Transactional
-    Optional<PasswordLink> createForUsername(String username) {
+    Optional<EmailedLink> createForUsername(String username) {
         return repository.findByUsername(username).flatMap(this::create);
     }
 
-    private Optional<PasswordLink> create(UserAccount account) {
-        Instant now = Instant.now();
-        Instant lastExpiry = account.getPasswordTokenExpiresAt();
-        boolean sentRecently = lastExpiry != null
-                && lastExpiry.minus(LIFETIME).plus(WAIT_BETWEEN_LINKS).isAfter(now);
+    private Optional<EmailedLink> create(UserAccount account) {
+        boolean sentRecently = LinkTokens.sentRecently(account.getPasswordTokenExpiresAt(), LIFETIME);
         if (account.getEmail() == null || account.getRole() == Role.ADMIN || sentRecently) {
             return Optional.empty();
         }
 
-        byte[] bytes = new byte[TOKEN_BYTES];
-        random.nextBytes(bytes);
-        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        account.setPasswordToken(hash(token), now.plus(LIFETIME));
-        return Optional.of(new PasswordLink(account.getEmail(), account.getUsername(), token));
+        String token = LinkTokens.create();
+        account.setPasswordToken(LinkTokens.hash(token), Instant.now().plus(LIFETIME));
+        return Optional.of(new EmailedLink(account.getEmail(), account.getUsername(), token));
     }
 
     /** Whether the token from a link still works. Doesn't use it up: email apps may open links to scan them. */
@@ -109,17 +88,8 @@ public class PasswordLinkService {
         if (token == null) {
             return Optional.empty();
         }
-        return repository.findByPasswordTokenHash(hash(token))
+        return repository.findByPasswordTokenHash(LinkTokens.hash(token))
                 .filter(account -> account.getPasswordTokenExpiresAt().isAfter(Instant.now()))
                 .filter(account -> account.getRole() != Role.ADMIN);
-    }
-
-    static String hash(String token) {
-        try {
-            byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e); // Every Java version has SHA-256
-        }
     }
 }

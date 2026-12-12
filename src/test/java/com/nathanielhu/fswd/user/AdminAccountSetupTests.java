@@ -79,6 +79,16 @@ class AdminAccountSetupTests {
     }
 
     @Test
+    void anUnconfirmedUserWithTheAdminsNameBecomesAnAdminWhoCanLogIn() {
+        repository.save(UserAccount.awaitingConfirmation("boss", encoder.encode("strangers-password"), "x@example.com"));
+
+        start("boss", "first-password");
+
+        assertThat(account("boss").isAwaitingConfirmation()).isFalse();
+        assertThat(account("boss").getPendingEmail()).isNull();
+    }
+
+    @Test
     void changingTheAdminUsernameMakesTheOldAdminARegularUser() {
         start("old-boss", "password-1");
         start("new-boss", "password-2");

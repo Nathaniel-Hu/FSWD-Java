@@ -8,9 +8,13 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AccountStatusUserDetailsChecker;
+import org.springframework.security.authentication.AuthenticationProvider;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.session.SessionRegistryImpl;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.DefaultRedirectStrategy;
@@ -37,7 +41,7 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
  * login; visiting it while logged out sends you to the login page first.
  *
  * <p>Users are stored in the database with hashed passwords (see UserAccountService). People
- * create their own accounts at {@code /signup}; the admin account comes from {@code admin.*} in
+ * create their own accounts at {@code /signup} and must confirm their email before logging in; the admin account comes from {@code admin.*} in
  * application.properties (see AdminAccountSetup).
  */
 @Configuration
@@ -57,6 +61,20 @@ public class SecurityConfig {
     @Bean
     PasswordEncoder passwordEncoder() {
         return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+    }
+
+    /**
+     * Checks logins against the database. By default, Spring Security checks whether an account is
+     * disabled (email not confirmed yet) before the password. This does it after, so only someone
+     * with the right password is told that the account exists but isn't confirmed.
+     */
+    @Bean
+    AuthenticationProvider authenticationProvider(UserDetailsService users, PasswordEncoder passwordEncoder) {
+        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(users);
+        provider.setPasswordEncoder(passwordEncoder);
+        provider.setPreAuthenticationChecks(user -> { });
+        provider.setPostAuthenticationChecks(new AccountStatusUserDetailsChecker());
+        return provider;
     }
 
     /** Keeps track of who is logged in where, so a password change can end those sessions (see PasswordLinkService). */

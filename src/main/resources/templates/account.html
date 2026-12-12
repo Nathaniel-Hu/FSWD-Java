@@ -27,7 +27,11 @@
                 </form>
 
                 <h2 th:text="${email == null ? 'Add an email address' : 'Change your email address'}">Email address</h2>
-                <p role="status" th:if="${param.emailChanged}">Your email address has been saved.</p>
+                <p role="status" th:if="${param.emailConfirmed}">Your new email address is confirmed.</p>
+                <p role="status" th:if="${pendingEmail != null}">
+                    We've sent a link to <strong th:text="${pendingEmail}">new@example.com</strong>. Open it to confirm the address.
+                    Nothing there? Check your spam folder, or enter the address again below for a new link.
+                </p>
                 <form class="login-form" method="post" th:action="@{/account/email}" th:object="${form}">
                     <label class="field">
                         New email
@@ -42,7 +46,7 @@
                         <span class="field-error" th:each="error : ${#fields.errors('currentPassword')}" th:text="${error}"></span>
                     </label>
                     <div class="form-actions">
-                        <button class="button" type="submit">Save email</button>
+                        <button class="button" type="submit">Send confirmation link</button>
                     </div>
                 </form>
             </th:block>

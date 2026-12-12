@@ -65,7 +65,7 @@
             <artifactId>spring-boot-starter-security</artifactId>
         </dependency>
 
-        <!-- Sends the emails with links for setting a new password -->
+        <!-- Sends the emails with links for confirming an address and setting a new password -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-mail</artifactId>

@@ -1,7 +1,7 @@
 package com.nathanielhu.fswd.user;
 
 /** The account page's form for adding or changing the email address. */
-public record EmailForm(@ValidEmail String email, String currentPassword) {
+public record EmailForm(String email, String currentPassword) {
 
     public EmailForm {
         email = (email == null) ? null : email.strip();

@@ -1,5 +1,7 @@
 package com.nathanielhu.fswd.user;
 
+import java.time.Instant;
+
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -7,6 +9,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Creates accounts, and looks them up for Spring Security: having a {@link UserDetailsService}
@@ -30,6 +33,8 @@ public class UserAccountService implements UserDetailsService {
                 .map(account -> User.withUsername(account.getUsername())
                         .password(account.getPasswordHash())
                         .roles(account.getRole().name())
+                        // Spring Security refuses disabled users, even with the right password
+                        .disabled(account.isAwaitingConfirmation())
                         .build())
                 .orElseThrow(() -> new UsernameNotFoundException("No such user"));
     }
@@ -41,45 +46,62 @@ public class UserAccountService implements UserDetailsService {
 
     public enum SignupResult { CREATED, USERNAME_TAKEN, EMAIL_TAKEN }
 
-    /** Creates a regular (never admin) account. */
+    /**
+     * Creates a regular (never admin) account that can't log in until its email is confirmed.
+     *
+     * <p>A username whose owner never confirmed it can be used again once the link has expired.
+     * The same person (with the same password) can do so right away, to correct a mistyped email.
+     */
     public SignupResult signUp(String username, String email, String password) {
-        if (repository.existsByUsername(UserAccount.normalize(username))) {
+        UserAccount existing = repository.findByUsername(UserAccount.normalize(username)).orElse(null);
+        if (existing != null && !canBeReplaced(existing, password)) {
             return SignupResult.USERNAME_TAKEN;
         }
         if (repository.existsByEmail(UserAccount.normalize(email))) {
             return SignupResult.EMAIL_TAKEN;
         }
-        UserAccount account = new UserAccount(username, passwordEncoder.encode(password), Role.USER);
-        account.setEmail(email);
+        String hash = passwordEncoder.encode(password);
+        UserAccount account = existing;
+        if (account == null) {
+            account = UserAccount.awaitingConfirmation(username, hash, email);
+        } else {
+            account.setPasswordHash(hash);
+            account.setPendingEmail(email);
+        }
         try {
             repository.saveAndFlush(account);
             return SignupResult.CREATED;
         } catch (DataIntegrityViolationException e) {
-            // Someone else took one of them since the checks above; the unique columns caught it
-            return repository.existsByUsername(account.getUsername())
-                    ? SignupResult.USERNAME_TAKEN
-                    : SignupResult.EMAIL_TAKEN;
+            // Someone else took the name since the check above; the unique column caught it
+            return SignupResult.USERNAME_TAKEN;
         }
     }
 
-    enum EmailChangeResult { CHANGED, WRONG_PASSWORD, EMAIL_TAKEN }
+    private boolean canBeReplaced(UserAccount account, String password) {
+        if (!account.isAwaitingConfirmation()) {
+            return false;
+        }
+        Instant expiresAt = account.getEmailTokenExpiresAt();
+        boolean linkExpired = expiresAt != null && expiresAt.isBefore(Instant.now());
+        return linkExpired || passwordEncoder.matches(password, account.getPasswordHash());
+    }
 
-    /** Adds or changes a user's email address, if the current password is right. */
+    enum EmailChangeResult { CONFIRMATION_NEEDED, WRONG_PASSWORD, EMAIL_TAKEN, TOO_SOON }
+
+    /** Starts adding or changing a user's email; it takes effect when the new address is confirmed. */
+    @Transactional
     EmailChangeResult changeEmail(String username, String email, String currentPassword) {
         UserAccount account = find(username);
         if (currentPassword == null || !passwordEncoder.matches(currentPassword, account.getPasswordHash())) {
             return EmailChangeResult.WRONG_PASSWORD;
         }
-        boolean isOwnEmail = UserAccount.normalize(email).equals(account.getEmail());
-        if (!isOwnEmail && repository.existsByEmail(UserAccount.normalize(email))) {
+        if (repository.existsByEmail(UserAccount.normalize(email))) {
             return EmailChangeResult.EMAIL_TAKEN;
         }
-        account.setEmail(email);
-        try {
-            repository.saveAndFlush(account);
-            return EmailChangeResult.CHANGED;
-        } catch (DataIntegrityViolationException e) {
-            return EmailChangeResult.EMAIL_TAKEN;
+        if (LinkTokens.sentRecently(account.getEmailTokenExpiresAt(), EmailConfirmationService.LIFETIME)) {
+            return EmailChangeResult.TOO_SOON;
         }
+        account.setPendingEmail(email);
+        return EmailChangeResult.CONFIRMATION_NEEDED;
     }
 }

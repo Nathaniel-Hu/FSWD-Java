@@ -48,7 +48,7 @@ class AdminAccountSetup implements ApplicationRunner {
         for (UserAccount other : repository.findByRole(Role.ADMIN)) {
             if (!other.getUsername().equals(username)) {
                 log.warn("'{}' is no longer the configured admin, so it is now a regular user", other.getUsername());
-                other.setRole(Role.USER);
+                other.makeRegularUser();
             }
         }
 
@@ -72,7 +72,7 @@ class AdminAccountSetup implements ApplicationRunner {
             repository.save(new UserAccount(username, hash, Role.ADMIN));
         } else {
             admin.setPasswordHash(hash);
-            admin.setRole(Role.ADMIN);
+            admin.makeAdmin();
         }
     }
 }

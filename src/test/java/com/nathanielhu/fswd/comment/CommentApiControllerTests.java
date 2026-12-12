@@ -23,6 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
@@ -30,8 +31,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.nathanielhu.fswd.blog.BlogPost;
 import com.nathanielhu.fswd.blog.BlogPostRepository;
+import com.nathanielhu.fswd.user.Role;
+import com.nathanielhu.fswd.user.UserAccount;
 import com.nathanielhu.fswd.user.UserAccountRepository;
-import com.nathanielhu.fswd.user.UserAccountService;
 
 // Full app with the real security rules; @Transactional undoes each test's changes.
 // Alice and Bob are regular users in the database; the admin comes from the test properties.
@@ -57,7 +59,7 @@ class CommentApiControllerTests {
     private UserAccountRepository users;
 
     @Autowired
-    private UserAccountService accounts;
+    private PasswordEncoder passwordEncoder;
 
     @Autowired
     private EntityManager entityManager;
@@ -70,8 +72,8 @@ class CommentApiControllerTests {
         posts.deleteAll();
         post = posts.save(new BlogPost("A post", "Text"));
         url = "/api/posts/" + post.getId() + "/comments";
-        accounts.signUp("alice", "alice@example.com", "alice-password");
-        accounts.signUp("bob", "bob@example.com", "bob-password");
+        users.save(new UserAccount("alice", passwordEncoder.encode("alice-password"), Role.USER));
+        users.save(new UserAccount("bob", passwordEncoder.encode("bob-password"), Role.USER));
     }
 
     private Comment saveComment(String username, String text) {

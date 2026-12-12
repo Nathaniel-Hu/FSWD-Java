@@ -12,7 +12,7 @@
         <main>
             <h1>Log in</h1>
 
-            <p role="status" th:if="${param.registered}">Your account is ready. Log in to start commenting.</p>
+            <p role="status" th:if="${param.emailConfirmed}">Your email address is confirmed. You can log in now.</p>
 
             <p role="status" th:if="${param.passwordChanged}">Your password has been changed. Log in with the new one.</p>
             <p role="status" th:if="${param.sessionEnded}">You've been logged out because your password was changed.</p>

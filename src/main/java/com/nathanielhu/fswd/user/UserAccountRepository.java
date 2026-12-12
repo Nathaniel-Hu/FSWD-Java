@@ -12,9 +12,9 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
 
     Optional<UserAccount> findByEmail(String email);
 
-    Optional<UserAccount> findByPasswordTokenHash(String passwordTokenHash);
+    Optional<UserAccount> findByEmailTokenHash(String emailTokenHash);
 
-    boolean existsByUsername(String username);
+    Optional<UserAccount> findByPasswordTokenHash(String passwordTokenHash);
 
     boolean existsByEmail(String email);
 

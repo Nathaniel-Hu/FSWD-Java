@@ -13,6 +13,7 @@
     --color-nav-bg: #181818;
     --color-nav-hover: #2a2a2a;
     --color-error: #ff8a80;
+    --color-success: #81c995;
 }
 
 :root[data-theme="light"] {
@@ -27,6 +28,7 @@
     --color-nav-bg: #ffffff;
     --color-nav-hover: #ececec;
     --color-error: #c62828;
+    --color-success: #1b7a3d;
 }
 
 /* ---------- Layout ---------- */
@@ -346,6 +348,53 @@ main {
 
 .field-error:empty {
     display: none;
+}
+
+/* Checklist under a field; js/requirements.js adds "met" or "unmet" to each item while typing */
+.requirements {
+    margin: 0.4rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+}
+
+/* The mark sits in the padding, so wrapped lines stay aligned with the text */
+.requirements li {
+    position: relative;
+    padding-left: 1.5em;
+}
+
+.requirements li::before {
+    content: "\2022"; /* Bullet */
+    position: absolute;
+    left: 0;
+}
+
+.requirements .met {
+    color: var(--color-success);
+}
+
+.requirements .met::before {
+    content: "\2713"; /* Check mark */
+}
+
+.requirements .unmet {
+    color: var(--color-error);
+}
+
+.requirements .unmet::before {
+    content: "\2717"; /* Cross */
+}
+
+/* Only for screen readers */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 .form-actions {

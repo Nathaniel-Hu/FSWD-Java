@@ -1,5 +1,7 @@
 package com.nathanielhu.fswd.user;
 
+import java.util.List;
+
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -25,11 +27,16 @@ import org.springframework.web.bind.annotation.RequestParam;
 public class PasswordController {
 
     private final PasswordLinkService links;
-    private final PasswordLinkMailer mailer;
+    private final AccountMailer mailer;
 
-    public PasswordController(PasswordLinkService links, PasswordLinkMailer mailer) {
+    public PasswordController(PasswordLinkService links, AccountMailer mailer) {
         this.links = links;
         this.mailer = mailer;
+    }
+
+    @ModelAttribute("passwordRequirements")
+    List<Requirement> passwordRequirements() {
+        return Requirement.PASSWORD;
     }
 
     @GetMapping("/forgot-password")
@@ -40,7 +47,7 @@ public class PasswordController {
     /** Always gives the same answer, so it can't be used to find out who has an account. */
     @PostMapping("/forgot-password")
     public String sendLink(@RequestParam(defaultValue = "") String email) {
-        links.createForEmail(email).ifPresent(mailer::send);
+        links.createForEmail(email).ifPresent(mailer::sendPasswordLink);
         return "redirect:/forgot-password?sent";
     }
 
@@ -53,7 +60,7 @@ public class PasswordController {
     @PostMapping("/new-password")
     public String setPassword(@ModelAttribute("form") NewPasswordForm form, BindingResult errors, Model model,
             HttpServletRequest request, HttpServletResponse response) throws ServletException {
-        PasswordRules.check(form.password(), form.confirmPassword(), errors);
+        Requirement.checkPassword(form.password(), form.confirmPassword(), errors);
         if (errors.hasErrors() || !links.setPassword(form.token(), form.password())) {
             return showForm(form.token(), model, response);
         }

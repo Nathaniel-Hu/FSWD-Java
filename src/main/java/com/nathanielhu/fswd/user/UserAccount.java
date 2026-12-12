@@ -12,6 +12,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.PrePersist;
 
+import org.hibernate.annotations.ColumnDefault;
+
 /**
  * Someone who can log in, stored as a row in the {@code user_account} table ("user" is a
  * reserved word in SQL). Only a hash of the password is stored, never the password itself.
@@ -29,9 +31,28 @@ public class UserAccount {
     @Column(nullable = false, unique = true, length = 100)
     private String username;
 
-    // Always lowercase too. Null for the admin, and for accounts made before emails were asked for.
+    // Always lowercase too. Null for the admin, for accounts made before emails were asked for,
+    // and for new accounts until the address is confirmed.
     @Column(unique = true, length = EMAIL_MAX)
     private String email;
+
+    // A new address that still has to be confirmed. Not unique, so typing in someone else's
+    // address doesn't stop them from signing up with it.
+    @Column(length = EMAIL_MAX)
+    private String pendingEmail;
+
+    // True from signing up until the email is confirmed; the user can't log in until then.
+    // The default is for accounts from before this column existed: those can still log in.
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean awaitingConfirmation;
+
+    // The emailed link for confirming pendingEmail: a hash of its token, and when it stops
+    // working. Both null when there's no link (see EmailConfirmationService).
+    @Column(length = 64)
+    private String emailTokenHash;
+
+    private Instant emailTokenExpiresAt;
 
     // Starts with the algorithm, e.g. "{bcrypt}$2a$10$...", so it can be changed later
     @Column(nullable = false)
@@ -55,10 +76,19 @@ public class UserAccount {
     protected UserAccount() {
     }
 
+    /** An account that can log in right away. People who sign up get {@link #awaitingConfirmation} instead. */
     public UserAccount(String username, String passwordHash, Role role) {
         this.username = normalize(username);
         this.passwordHash = passwordHash;
         this.role = role;
+    }
+
+    /** A new regular user, who can't log in until the email address is confirmed. */
+    static UserAccount awaitingConfirmation(String username, String passwordHash, String email) {
+        UserAccount account = new UserAccount(username, passwordHash, Role.USER);
+        account.awaitingConfirmation = true;
+        account.setPendingEmail(email);
+        return account;
     }
 
     /** The form usernames and emails are stored and looked up in. */
@@ -77,10 +107,32 @@ public class UserAccount {
         setPasswordToken(null, null);
     }
 
-    /** Also cancels any link that was sent to the old address. */
-    void setEmail(String email) {
-        this.email = normalize(email);
+    /** Also cancels any link that was sent to confirm another address. */
+    void setPendingEmail(String email) {
+        this.pendingEmail = normalize(email);
+        setEmailToken(null, null);
+    }
+
+    /** Also cancels any link for setting a new password that was sent to the old address. */
+    void confirmPendingEmail() {
+        email = pendingEmail;
+        pendingEmail = null;
+        awaitingConfirmation = false;
+        setEmailToken(null, null);
         setPasswordToken(null, null);
+    }
+
+    void setEmailToken(String hash, Instant expiresAt) {
+        this.emailTokenHash = hash;
+        this.emailTokenExpiresAt = expiresAt;
+    }
+
+    /** The admin doesn't need an email, so anything still to be confirmed is dropped. */
+    void makeAdmin() {
+        role = Role.ADMIN;
+        awaitingConfirmation = false;
+        pendingEmail = null;
+        setEmailToken(null, null);
     }
 
     void setPasswordToken(String hash, Instant expiresAt) {
@@ -88,8 +140,8 @@ public class UserAccount {
         this.passwordTokenExpiresAt = expiresAt;
     }
 
-    void setRole(Role role) {
-        this.role = role;
+    void makeRegularUser() {
+        role = Role.USER;
     }
 
     public Long getId() {
@@ -102,6 +154,18 @@ public class UserAccount {
 
     public String getEmail() {
         return email;
+    }
+
+    public String getPendingEmail() {
+        return pendingEmail;
+    }
+
+    public boolean isAwaitingConfirmation() {
+        return awaitingConfirmation;
+    }
+
+    public Instant getEmailTokenExpiresAt() {
+        return emailTokenExpiresAt;
     }
 
     public Instant getPasswordTokenExpiresAt() {

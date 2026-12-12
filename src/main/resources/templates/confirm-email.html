@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- Opened from the emailed link, which has a secret token in its address (see ConfirmEmailController). -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{fragments/layout :: head('Confirm your email')}"></head>
+    <body>
+        <header th:replace="~{fragments/layout :: header('confirm-email')}"></header>
+
+        <main>
+            <h1>Confirm your email</h1>
+
+            <p class="form-error" role="alert" th:if="${token == null}">
+                This link doesn't work any more. If you've already confirmed your email address, you can just
+                <a th:href="@{/login(from='/blog')}">log in</a>. If not, logging in lets you send a new link.
+            </p>
+
+            <form method="post" th:action="@{/confirm-email}" th:if="${token != null}">
+                <p>
+                    Is <strong th:text="${email}">you@example.com</strong> the email address for your account
+                    <strong th:text="${accountName}">username</strong>?
+                </p>
+                <input type="hidden" name="token" th:value="${token}">
+                <button class="button" type="submit">Yes, confirm</button>
+            </form>
+        </main>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
+    </body>
+</html>
