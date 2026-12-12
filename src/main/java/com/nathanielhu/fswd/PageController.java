@@ -5,7 +5,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
+import com.nathanielhu.fswd.blog.BlogPostService;
 import com.nathanielhu.fswd.content.PagesProperties;
 import com.nathanielhu.fswd.scripture.ScriptureService;
 
@@ -19,10 +21,12 @@ public class PageController {
 
     private final PagesProperties pages;
     private final ScriptureService scriptures;
+    private final BlogPostService posts;
 
-    public PageController(PagesProperties pages, ScriptureService scriptures) {
+    public PageController(PagesProperties pages, ScriptureService scriptures, BlogPostService posts) {
         this.pages = pages;
         this.scriptures = scriptures;
+        this.posts = posts;
     }
 
     @GetMapping("/")
@@ -36,9 +40,12 @@ public class PageController {
         return "projects";
     }
 
+    /** All posts, newest first. A logged-in admin also gets the form and buttons to change them. */
     @GetMapping("/blog")
-    public String blog(Model model) {
+    public String blog(Model model, HttpServletRequest request) {
         model.addAttribute("page", pages.blog());
+        model.addAttribute("posts", posts.findAll());
+        model.addAttribute("isAdmin", request.isUserInRole("ADMIN"));
         return "blog";
     }
 
@@ -61,9 +68,13 @@ public class PageController {
         return "scripture";
     }
 
-    /** Admin login form. Spring Security handles the form's POST (see SecurityConfig). */
+    /**
+     * Admin login form. Spring Security handles the form's POST (see SecurityConfig).
+     * {@code from} is the page to go back to afterwards; the form passes it along.
+     */
     @GetMapping("/login")
-    public String login() {
+    public String login(Model model, @RequestParam(required = false) String from) {
+        model.addAttribute("from", from);
         return "login";
     }
 }

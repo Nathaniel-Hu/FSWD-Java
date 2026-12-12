@@ -28,7 +28,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
  *   <li>{@code PUT  /api/scriptures/{id}} - replace one with new values; returns 200, or 404</li>
  *   <li>{@code DELETE /api/scriptures/{id}} - delete one; returns 204 (no content), or 404</li>
  * </ul>
- * Invalid input to POST or PUT returns 400 with the field errors (see ScriptureApiErrors).
+ * Invalid input to POST or PUT returns 400 with the field errors (see ApiErrors).
  */
 @RestController
 @RequestMapping("/api/scriptures")

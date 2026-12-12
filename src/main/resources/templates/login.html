@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
     Admin login. Spring Security receives the form's POST to /login (see SecurityConfig) and
-    redirects here with ?error if the login is wrong, or to the Scripture page if it's right.
+    redirects here with ?error if the login is wrong, or back to the page where "Log in" was clicked if it's right.
     th:action adds the hidden CSRF token field to the form automatically.
 -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
@@ -15,6 +15,7 @@
             <p class="form-error" role="alert" th:if="${param.error}">Wrong username or password.</p>
 
             <form class="login-form" method="post" th:action="@{/login}">
+                <input type="hidden" name="from" th:if="${from}" th:value="${from}">
                 <label class="field">
                     Username
                     <input name="username" type="text" required autocomplete="username" autofocus>

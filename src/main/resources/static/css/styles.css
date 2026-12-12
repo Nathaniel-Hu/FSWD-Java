@@ -165,18 +165,59 @@ main {
     border-top: 1px solid var(--color-border);
 }
 
-.admin-login {
-    margin-top: 3rem;
-    font-size: 0.85rem;
+/* ---------- Blog page ---------- */
+
+.blog-admin {
+    margin: 2rem 0;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--color-border);
 }
 
-.admin-login a {
+.blog-post {
+    margin-top: 2.5rem;
+}
+
+/* Keeps headings clear of the sticky nav when the page scrolls to them */
+.blog-post,
+.blog-admin h2 {
+    scroll-margin-top: 5rem;
+}
+
+.blog-post h2 {
+    margin: 0;
+}
+
+/* Long words or URLs wrap instead of making the page scroll sideways */
+.blog-post h2,
+.blog-post-body {
+    overflow-wrap: anywhere;
+}
+
+.blog-post-date,
+.blog-empty {
     color: var(--color-text-muted);
 }
 
-/* ---------- Forms (Scripture admin form, login page) ---------- */
+.blog-post-date {
+    font-size: 0.9rem;
+}
+
+.blog-post-body {
+    margin: 0.75rem 0 1rem;
+    /* Keep the line breaks that were typed in the post */
+    white-space: pre-line;
+}
+
+.blog-post-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+/* ---------- Forms (Scripture and Blog admin forms, login page) ---------- */
 
 .scripture-form,
+.blog-form,
 .login-form {
     display: flex;
     flex-direction: column;
@@ -263,22 +304,6 @@ main {
     color: var(--color-text-muted);
 }
 
-/* A button that looks like a link (e.g. "Log out", which must be a POST form) */
-.link-button {
-    padding: 0;
-    font: inherit;
-    font-size: 0.85rem;
-    color: var(--color-text-muted);
-    text-decoration: underline;
-    background: none;
-    border: none;
-    cursor: pointer;
-}
-
-.logout {
-    margin-top: 1.5rem;
-}
-
 /* ---------- Navigation bar ---------- */
 
 .site-header {
@@ -326,22 +351,41 @@ main {
     color: var(--color-link);
 }
 
-/* ---------- Theme toggle ---------- */
+/* Right side of the nav bar: login status and theme toggle */
+.nav-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
 
-.theme-toggle {
+/* "Log in" (a link), "Log out" and the theme toggle */
+.nav-button {
     flex-shrink: 0;
     padding: 0.4rem 0.8rem;
     font: inherit;
     font-size: 0.9rem;
     color: var(--color-text);
+    text-decoration: none;
+    white-space: nowrap;
     background-color: transparent;
     border: 1px solid var(--color-border);
     border-radius: 999px;
     cursor: pointer;
 }
 
-.theme-toggle:hover {
+.nav-button:hover {
     border-color: var(--color-text);
+}
+
+.nav-username {
+    max-width: 10rem;
+    overflow: hidden;
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /* ---------- Contact footer ---------- */

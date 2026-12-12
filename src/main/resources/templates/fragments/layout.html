@@ -2,7 +2,8 @@
 <!--
     Shared page pieces, pulled into each page with th:replace:
       head(title)          - <head> with the theme script, stylesheet and page title
-      header(activePage)   - sticky nav bar; activePage highlights the matching link
+      header(activePage)   - sticky nav bar; activePage highlights the matching link.
+                             Also shows "Log in", or the username and "Log out" (see LoginModelAdvice)
       footer               - "Contact Me" section, filled in from profile.yml
 -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
@@ -33,7 +34,19 @@
                     <li><a th:href="@{/resume}" th:aria-current="${activePage == 'resume'} ? 'page'">Resume</a></li>
                     <li><a th:href="@{/scripture}" th:aria-current="${activePage == 'scripture'} ? 'page'">Scripture</a></li>
                 </ul>
-                <button id="theme-toggle" class="theme-toggle" type="button">Toggle theme</button>
+                <!-- "from" is the page to come back to after logging in or out (see ReturnPage) -->
+                <div class="nav-actions" th:with="from=${activePage == 'home' ? '/' : '/' + activePage}">
+                    <a class="nav-button" th:if="${username == null and activePage != 'login'}"
+                       th:href="@{/login(from=${from})}">Log in</a>
+                    <th:block th:if="${username != null}">
+                        <span class="nav-username" th:title="|Logged in as ${username}|" th:text="${username}">username</span>
+                        <form method="post" th:action="@{/logout}">
+                            <input type="hidden" name="from" th:value="${from}">
+                            <button class="nav-button" type="submit">Log out</button>
+                        </form>
+                    </th:block>
+                    <button id="theme-toggle" class="nav-button" type="button">Toggle theme</button>
+                </div>
             </nav>
         </header>
 

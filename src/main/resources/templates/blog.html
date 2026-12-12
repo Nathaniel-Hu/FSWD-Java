@@ -1,5 +1,12 @@
 <!DOCTYPE html>
-<!-- Content comes from src/main/resources/blog.yml; edit that file, not this one. -->
+<!--
+    Heading and intro come from src/main/resources/blog.yml; the posts come from the database.
+    Everyone can read the posts. A logged-in admin also gets, through js/blog.js and the REST API:
+      "Write a post" form           -> POST   /api/posts
+      "Edit", then "Save changes"   -> GET    /api/posts/{id} to fill the form, then PUT /api/posts/{id}
+      "Delete"                      -> DELETE /api/posts/{id}
+    Hiding these from visitors is only for tidiness: SecurityConfig is what stops anyone else using the API.
+-->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
     <head th:replace="~{fragments/layout :: head(${page.pageTitle})}"></head>
     <body>
@@ -10,8 +17,57 @@
             <p th:each="paragraph : ${page.introParagraphs()}" th:text="${paragraph}">
                 Intro text.
             </p>
+
+            <!--
+                Admin only. The same form creates a post (POST) or, after clicking "Edit" on one,
+                saves changes to it (PUT); the script switches its heading and buttons.
+                The CSRF token proves the request comes from this page, not another site.
+            -->
+            <section class="blog-admin" th:if="${isAdmin}">
+                <h2 id="blog-form-heading">Write a post</h2>
+                <form id="blog-form" class="blog-form" novalidate
+                      th:data-api="@{/api/posts}"
+                      th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}">
+                    <label class="field">
+                        Title
+                        <input name="title" type="text" required maxlength="150">
+                        <span class="field-error" data-error-for="title"></span>
+                    </label>
+
+                    <label class="field">
+                        Post
+                        <textarea name="body" rows="10" required maxlength="20000"></textarea>
+                        <span class="field-error" data-error-for="body"></span>
+                    </label>
+
+                    <div class="form-actions">
+                        <button id="blog-form-submit" class="button" type="submit">Publish post</button>
+                        <button id="blog-form-cancel" class="button" type="button" hidden>Cancel editing</button>
+                        <p id="blog-form-status" class="form-status" role="status"></p>
+                    </div>
+                </form>
+            </section>
+
+            <p id="blog-status" class="form-status" role="status" th:if="${isAdmin}"></p>
+
+            <article class="blog-post" th:each="post : ${posts}" th:id="|post-${post.id}|" th:data-id="${post.id}">
+                <h2 class="blog-post-title" th:text="${post.title}">Post title</h2>
+                <time class="blog-post-date" th:datetime="${post.createdAt}"
+                      th:text="${#temporals.format(post.createdAt, 'd MMMM yyyy')}">1 January 2026</time>
+                <div class="blog-post-body" th:text="${post.body}">Post text.</div>
+                <div class="blog-post-controls" th:if="${isAdmin}">
+                    <button class="button" type="button" data-action="edit"
+                            th:aria-label="|Edit ${post.title}|">Edit</button>
+                    <button class="button button-danger" type="button" data-action="delete"
+                            th:aria-label="|Delete ${post.title}|">Delete</button>
+                </div>
+            </article>
+
+            <p id="blog-empty" class="blog-empty" th:hidden="${!posts.isEmpty()}">No posts have been written yet.</p>
         </main>
 
         <footer th:replace="~{fragments/layout :: footer}"></footer>
+
+        <script th:if="${isAdmin}" th:src="@{/js/blog.js}" src="../static/js/blog.js"></script>
     </body>
 </html>
