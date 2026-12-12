@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import com.nathanielhu.fswd.blog.BlogPostService;
+import com.nathanielhu.fswd.comment.CommentService;
 import com.nathanielhu.fswd.content.PagesProperties;
 import com.nathanielhu.fswd.scripture.ScriptureService;
 
@@ -22,11 +23,14 @@ public class PageController {
     private final PagesProperties pages;
     private final ScriptureService scriptures;
     private final BlogPostService posts;
+    private final CommentService comments;
 
-    public PageController(PagesProperties pages, ScriptureService scriptures, BlogPostService posts) {
+    public PageController(PagesProperties pages, ScriptureService scriptures, BlogPostService posts,
+            CommentService comments) {
         this.pages = pages;
         this.scriptures = scriptures;
         this.posts = posts;
+        this.comments = comments;
     }
 
     @GetMapping("/")
@@ -40,11 +44,15 @@ public class PageController {
         return "projects";
     }
 
-    /** All posts, newest first. A logged-in admin also gets the form and buttons to change them. */
+    /**
+     * All posts, newest first, with their comments. Logged-in users also get a comment form,
+     * and the admin gets the form and buttons to change posts.
+     */
     @GetMapping("/blog")
     public String blog(Model model, HttpServletRequest request) {
         model.addAttribute("page", pages.blog());
         model.addAttribute("posts", posts.findAll());
+        model.addAttribute("comments", comments.findAllByPost());
         model.addAttribute("isAdmin", request.isUserInRole("ADMIN"));
         return "blog";
     }
@@ -69,7 +77,7 @@ public class PageController {
     }
 
     /**
-     * Admin login form. Spring Security handles the form's POST (see SecurityConfig).
+     * Login form. Spring Security handles the form's POST (see SecurityConfig).
      * {@code from} is the page to go back to afterwards; the form passes it along.
      */
     @GetMapping("/login")

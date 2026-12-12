@@ -170,7 +170,7 @@
 
     async function remove(article) {
         const title = article.querySelector(".blog-post-title").textContent;
-        if (!window.confirm("Delete “" + title + "”? This can't be undone.")) {
+        if (!window.confirm("Delete “" + title + "” and its comments? This can't be undone.")) {
             return;
         }
         const response = await fetch(apiUrl(article.dataset.id), { method: "DELETE", headers: headers() });

@@ -36,10 +36,11 @@
                 </ul>
                 <!-- "from" is the page to come back to after logging in or out (see ReturnPage) -->
                 <div class="nav-actions" th:with="from=${activePage == 'home' ? '/' : '/' + activePage}">
-                    <a class="nav-button" th:if="${username == null and activePage != 'login'}"
+                    <a class="nav-button" th:if="${username == null and activePage != 'login' and activePage != 'signup'}"
                        th:href="@{/login(from=${from})}">Log in</a>
                     <th:block th:if="${username != null}">
-                        <span class="nav-username" th:title="|Logged in as ${username}|" th:text="${username}">username</span>
+                        <a class="nav-username" th:href="@{/account}" th:aria-current="${activePage == 'account'} ? 'page'"
+                           th:title="|Your account (logged in as ${username})|" th:text="${username}">username</a>
                         <form method="post" th:action="@{/logout}">
                             <input type="hidden" name="from" th:value="${from}">
                             <button class="nav-button" type="submit">Log out</button>

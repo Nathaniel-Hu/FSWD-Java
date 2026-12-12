@@ -223,7 +223,7 @@ class PageControllerTests {
 
         // Any logged-in user, not just the admin
         mockMvc.perform(get(path).with(user("some<one>").roles("USER")))
-                .andExpect(content().string(containsString(">some&lt;one&gt;</span>")))
+                .andExpect(content().string(containsString(">some&lt;one&gt;</a>")))
                 .andExpect(content().string(containsString("action=\"/logout\"")))
                 .andExpect(content().string(containsString("name=\"_csrf\"")))
                 .andExpect(content().string(containsString("<input type=\"hidden\" name=\"from\" value=\"" + path + "\">")))
@@ -277,7 +277,7 @@ class PageControllerTests {
     void loginPageHasAFormWithACsrfToken() throws Exception {
         mockMvc.perform(get("/login"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("<h1>Admin log in</h1>")))
+                .andExpect(content().string(containsString("<h1>Log in</h1>")))
                 .andExpect(content().string(containsString("action=\"/login\"")))
                 .andExpect(content().string(containsString("name=\"_csrf\"")))
                 .andExpect(content().string(not(containsString("Wrong username or password."))));

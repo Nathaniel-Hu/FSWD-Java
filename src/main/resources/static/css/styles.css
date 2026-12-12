@@ -214,10 +214,66 @@ main {
     gap: 0.5rem;
 }
 
-/* ---------- Forms (Scripture and Blog admin forms, login page) ---------- */
+/* ---------- Comments (under each blog post) ---------- */
+
+.comments {
+    margin-top: 1.5rem;
+    padding-left: 1.25rem;
+    border-left: 2px solid var(--color-border);
+}
+
+.comments h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+}
+
+.comment-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.comment {
+    margin-bottom: 1rem;
+    font-size: 0.95rem;
+}
+
+.comment-author {
+    margin-right: 0.4rem;
+    font-weight: 600;
+}
+
+.comment time,
+.comment-login {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+}
+
+.comment-text {
+    margin: 0.15rem 0 0;
+    overflow-wrap: anywhere;
+    /* Keep the line breaks that were typed in the comment */
+    white-space: pre-line;
+}
+
+/* Looks like a link, so it doesn't compete with the post's own buttons */
+.comment-delete {
+    margin-left: 0.4rem;
+    padding: 0;
+    font: inherit;
+    font-size: 0.85rem;
+    color: var(--color-error);
+    text-decoration: underline;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+/* ---------- Forms (admin forms, comments, login and sign-up pages) ---------- */
 
 .scripture-form,
 .blog-form,
+.comment-form,
 .login-form {
     display: flex;
     flex-direction: column;
