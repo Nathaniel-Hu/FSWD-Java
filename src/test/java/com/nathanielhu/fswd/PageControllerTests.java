@@ -2,25 +2,35 @@ package com.nathanielhu.fswd;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.stringContainsInOrder;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.anonymous;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.nathanielhu.fswd.blog.BlogPost;
+import com.nathanielhu.fswd.blog.BlogPostRepository;
 import com.nathanielhu.fswd.scripture.Scripture;
 import com.nathanielhu.fswd.scripture.ScriptureRepository;
 
@@ -50,7 +60,7 @@ import com.nathanielhu.fswd.scripture.ScriptureRepository;
         "pages.scripture.intro=Scripture intro."
 })
 @AutoConfigureMockMvc
-@Transactional // Scriptures saved by a test are removed afterwards
+@Transactional // Scriptures and posts saved by a test are removed afterwards
 class PageControllerTests {
 
     @Autowired
@@ -59,9 +69,13 @@ class PageControllerTests {
     @Autowired
     private ScriptureRepository scriptures;
 
+    @Autowired
+    private BlogPostRepository posts;
+
     @BeforeEach
-    void startWithNoScriptures() {
+    void startEmpty() {
         scriptures.deleteAll();
+        posts.deleteAll();
     }
 
     @Test
@@ -130,13 +144,11 @@ class PageControllerTests {
     }
 
     @Test
-    void visitorsSeeTheLoginLinkButNotTheAddForm() throws Exception {
+    void visitorsDoNotSeeTheScriptureFormOrButtons() throws Exception {
         mockMvc.perform(get("/scripture"))
-                .andExpect(content().string(containsString("href=\"/login\"")))
                 .andExpect(content().string(not(containsString("id=\"scripture-form\""))))
                 .andExpect(content().string(not(containsString("id=\"scripture-edit\""))))
-                .andExpect(content().string(not(containsString("id=\"scripture-delete\""))))
-                .andExpect(content().string(not(containsString("action=\"/logout\""))));
+                .andExpect(content().string(not(containsString("id=\"scripture-delete\""))));
     }
 
     @Test
@@ -154,16 +166,118 @@ class PageControllerTests {
                 .andExpect(content().string(containsString("id=\"scripture-form\"")))
                 .andExpect(content().string(containsString("data-api=\"/api/scriptures\"")))
                 .andExpect(content().string(containsString("data-csrf-header=\"X-CSRF-TOKEN\"")))
+                .andExpect(content().string(containsString("data-csrf-token=\"")));
+    }
+
+    // ---------- Blog page ----------
+
+    @Test
+    void blogPageShowsPostsNewestFirstWithTheirTextEscaped() throws Exception {
+        posts.save(new BlogPost("Older post", "First line\nSecond line"));
+        posts.save(new BlogPost("Newer post", "<script>alert(1)</script>"));
+
+        mockMvc.perform(get("/blog"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(stringContainsInOrder("Newer post", "Older post")))
+                .andExpect(content().string(containsString("First line\nSecond line")))
+                .andExpect(content().string(containsString("&lt;script&gt;alert(1)&lt;/script&gt;")))
+                .andExpect(content().string(not(containsString("<script>alert(1)"))))
+                .andExpect(content().string(containsString("<p id=\"blog-empty\" class=\"blog-empty\" hidden")));
+    }
+
+    @Test
+    void blogPageShowsAMessageWhenThereAreNoPosts() throws Exception {
+        mockMvc.perform(get("/blog"))
+                .andExpect(content().string(containsString("<p id=\"blog-empty\" class=\"blog-empty\">")));
+    }
+
+    @Test
+    void onlyTheAdminSeesTheBlogFormAndButtons() throws Exception {
+        posts.save(new BlogPost("A post", "Text"));
+
+        mockMvc.perform(get("/blog").with(user("admin").roles("ADMIN")))
+                .andExpect(content().string(containsString("id=\"blog-form\"")))
+                .andExpect(content().string(containsString("data-api=\"/api/posts\"")))
                 .andExpect(content().string(containsString("data-csrf-token=\"")))
+                .andExpect(content().string(containsString("data-action=\"edit\"")))
+                .andExpect(content().string(containsString("data-action=\"delete\"")));
+
+        for (var visitor : List.of(anonymous(), user("someone").roles("USER"))) {
+            mockMvc.perform(get("/blog").with(visitor))
+                    .andExpect(content().string(containsString("A post")))
+                    .andExpect(content().string(not(containsString("id=\"blog-form\""))))
+                    .andExpect(content().string(not(containsString("data-action="))))
+                    .andExpect(content().string(not(containsString("src=\"/js/blog.js\""))));
+        }
+    }
+
+    // ---------- Logging in and out ----------
+
+    @ParameterizedTest
+    @ValueSource(strings = { "/", "/projects", "/blog", "/resume", "/scripture" })
+    void navBarShowsTheLoginStatusOnEveryPage(String path) throws Exception {
+        mockMvc.perform(get(path))
+                .andExpect(content().string(containsString("href=\"/login?from=" + path + "\">Log in</a>")))
+                .andExpect(content().string(not(containsString("nav-username"))))
+                .andExpect(content().string(not(containsString("action=\"/logout\""))));
+
+        // Any logged-in user, not just the admin
+        mockMvc.perform(get(path).with(user("some<one>").roles("USER")))
+                .andExpect(content().string(containsString(">some&lt;one&gt;</a>")))
                 .andExpect(content().string(containsString("action=\"/logout\"")))
-                .andExpect(content().string(not(containsString("href=\"/login\""))));
+                .andExpect(content().string(containsString("name=\"_csrf\"")))
+                .andExpect(content().string(containsString("<input type=\"hidden\" name=\"from\" value=\"" + path + "\">")))
+                .andExpect(content().string(not(containsString("href=\"/login"))));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "/", "/projects", "/blog", "/resume", "/scripture" })
+    void loggingInAndOutGoesBackToThePageYouWereOn(String path) throws Exception {
+        mockMvc.perform(login("test-password", path)).andExpect(redirectedUrl(path));
+        mockMvc.perform(post("/logout").with(user("admin").roles("ADMIN")).with(csrf()).param("from", path))
+                .andExpect(redirectedUrl(path));
+    }
+
+    @Test
+    void loginPageNavBarHasNoLoginLink() throws Exception {
+        mockMvc.perform(get("/login")).andExpect(content().string(not(containsString("href=\"/login"))));
+    }
+
+    @Test
+    void loggingInAndOutFromTheBlogGoesBackToTheBlog() throws Exception {
+        mockMvc.perform(get("/login").param("from", "/blog"))
+                .andExpect(content().string(containsString("<input type=\"hidden\" name=\"from\" value=\"/blog\">")));
+
+        mockMvc.perform(login("test-password", "/blog"))
+                .andExpect(authenticated().withRoles("ADMIN"))
+                .andExpect(redirectedUrl("/blog"));
+        mockMvc.perform(login("wrong-password", "/blog"))
+                .andExpect(unauthenticated())
+                .andExpect(redirectedUrl("/login?error&from=/blog"));
+        mockMvc.perform(post("/logout").with(user("admin").roles("ADMIN")).with(csrf()).param("from", "/blog"))
+                .andExpect(unauthenticated())
+                .andExpect(redirectedUrl("/blog"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "https://evil.example", "//evil.example", "/blog/../other", "" })
+    void loggingInAndOutNeverRedirectsToAnUnlistedPage(String from) throws Exception {
+        mockMvc.perform(login("test-password", from)).andExpect(redirectedUrl("/scripture"));
+        mockMvc.perform(login("wrong-password", from)).andExpect(redirectedUrl("/login?error"));
+        mockMvc.perform(post("/logout").with(user("admin").roles("ADMIN")).with(csrf()).param("from", from))
+                .andExpect(redirectedUrl("/scripture"));
+    }
+
+    private static RequestBuilder login(String password, String from) {
+        return post("/login").with(csrf())
+                .param("username", "test-admin").param("password", password).param("from", from);
     }
 
     @Test
     void loginPageHasAFormWithACsrfToken() throws Exception {
         mockMvc.perform(get("/login"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("<h1>Admin log in</h1>")))
+                .andExpect(content().string(containsString("<h1>Log in</h1>")))
                 .andExpect(content().string(containsString("action=\"/login\"")))
                 .andExpect(content().string(containsString("name=\"_csrf\"")))
                 .andExpect(content().string(not(containsString("Wrong username or password."))));

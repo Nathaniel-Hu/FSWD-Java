@@ -109,15 +109,7 @@
                         <p id="scripture-form-status" class="form-status" role="status"></p>
                     </div>
                 </form>
-
-                <form class="logout" method="post" th:action="@{/logout}">
-                    <button class="link-button" type="submit">Log out</button>
-                </form>
             </section>
-
-            <p class="admin-login" th:unless="${isAdmin}">
-                <a th:href="@{/login}">Admin log in</a>
-            </p>
         </main>
 
         <footer th:replace="~{fragments/layout :: footer}"></footer>

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- Creates a regular user account (see SignupController), then goes to check-email.html. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{fragments/layout :: head('Sign up')}"></head>
+    <body>
+        <header th:replace="~{fragments/layout :: header('signup')}"></header>
+
+        <main>
+            <h1>Sign up</h1>
+            <p>With an account you can comment on blog posts. We'll email you a link to confirm your address.</p>
+
+            <p class="form-error" role="alert" th:if="${waitMinutes != null}">
+                Too many sign-ups. Try again in <span th:text="${waitMinutes == 1 ? '1 minute' : waitMinutes + ' minutes'}">15 minutes</span>.
+            </p>
+
+            <form class="login-form" method="post" th:action="@{/signup}" th:object="${form}">
+                <input type="hidden" name="from" th:if="${from}" th:value="${from}">
+                <div>
+                    <label class="field">
+                        Username
+                        <input name="username" type="text" required autocomplete="username" autofocus
+                               aria-describedby="username-requirements"
+                               th:value="*{username}" th:attr="aria-invalid=${#fields.hasErrors('username') ? 'true' : null}">
+                        <span class="field-error" th:each="error : ${#fields.errors('username')}" th:text="${error}"></span>
+                    </label>
+                    <ul th:replace="~{fragments/requirements :: list('username', ${usernameRequirements})}"></ul>
+                </div>
+                <div>
+                    <label class="field">
+                        Email
+                        <input name="email" type="email" required maxlength="254" autocomplete="email"
+                               aria-describedby="email-requirements"
+                               th:value="*{email}" th:attr="aria-invalid=${#fields.hasErrors('email') ? 'true' : null}">
+                        <span class="field-error" th:each="error : ${#fields.errors('email')}" th:text="${error}"></span>
+                    </label>
+                    <ul th:replace="~{fragments/requirements :: list('email', ${emailRequirements})}"></ul>
+                </div>
+                <th:block th:replace="~{fragments/new-password-fields :: fields}"></th:block>
+                <div class="form-actions">
+                    <button class="button" type="submit">Sign up</button>
+                </div>
+            </form>
+
+            <p>Already have an account? <a th:href="@{/login(from=${from})}">Log in</a></p>
+        </main>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
+
+        <script th:src="@{/js/requirements.js}" src="../static/js/requirements.js"></script>
+    </body>
+</html>

@@ -13,6 +13,7 @@
     --color-nav-bg: #181818;
     --color-nav-hover: #2a2a2a;
     --color-error: #ff8a80;
+    --color-success: #81c995;
 }
 
 :root[data-theme="light"] {
@@ -27,6 +28,7 @@
     --color-nav-bg: #ffffff;
     --color-nav-hover: #ececec;
     --color-error: #c62828;
+    --color-success: #1b7a3d;
 }
 
 /* ---------- Layout ---------- */
@@ -165,18 +167,115 @@ main {
     border-top: 1px solid var(--color-border);
 }
 
-.admin-login {
-    margin-top: 3rem;
-    font-size: 0.85rem;
+/* ---------- Blog page ---------- */
+
+.blog-admin {
+    margin: 2rem 0;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--color-border);
 }
 
-.admin-login a {
+.blog-post {
+    margin-top: 2.5rem;
+}
+
+/* Keeps headings clear of the sticky nav when the page scrolls to them */
+.blog-post,
+.blog-admin h2 {
+    scroll-margin-top: 5rem;
+}
+
+.blog-post h2 {
+    margin: 0;
+}
+
+/* Long words or URLs wrap instead of making the page scroll sideways */
+.blog-post h2,
+.blog-post-body {
+    overflow-wrap: anywhere;
+}
+
+.blog-post-date,
+.blog-empty {
     color: var(--color-text-muted);
 }
 
-/* ---------- Forms (Scripture admin form, login page) ---------- */
+.blog-post-date {
+    font-size: 0.9rem;
+}
+
+.blog-post-body {
+    margin: 0.75rem 0 1rem;
+    /* Keep the line breaks that were typed in the post */
+    white-space: pre-line;
+}
+
+.blog-post-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+/* ---------- Comments (under each blog post) ---------- */
+
+.comments {
+    margin-top: 1.5rem;
+    padding-left: 1.25rem;
+    border-left: 2px solid var(--color-border);
+}
+
+.comments h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+}
+
+.comment-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.comment {
+    margin-bottom: 1rem;
+    font-size: 0.95rem;
+}
+
+.comment-author {
+    margin-right: 0.4rem;
+    font-weight: 600;
+}
+
+.comment time,
+.comment-login {
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+}
+
+.comment-text {
+    margin: 0.15rem 0 0;
+    overflow-wrap: anywhere;
+    /* Keep the line breaks that were typed in the comment */
+    white-space: pre-line;
+}
+
+/* Looks like a link, so it doesn't compete with the post's own buttons */
+.comment-delete {
+    margin-left: 0.4rem;
+    padding: 0;
+    font: inherit;
+    font-size: 0.85rem;
+    color: var(--color-error);
+    text-decoration: underline;
+    background: none;
+    border: none;
+    cursor: pointer;
+}
+
+/* ---------- Forms (admin forms, comments, login and sign-up pages) ---------- */
 
 .scripture-form,
+.blog-form,
+.comment-form,
 .login-form {
     display: flex;
     flex-direction: column;
@@ -251,6 +350,53 @@ main {
     display: none;
 }
 
+/* Checklist under a field; js/requirements.js adds "met" or "unmet" to each item while typing */
+.requirements {
+    margin: 0.4rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+}
+
+/* The mark sits in the padding, so wrapped lines stay aligned with the text */
+.requirements li {
+    position: relative;
+    padding-left: 1.5em;
+}
+
+.requirements li::before {
+    content: "\2022"; /* Bullet */
+    position: absolute;
+    left: 0;
+}
+
+.requirements .met {
+    color: var(--color-success);
+}
+
+.requirements .met::before {
+    content: "\2713"; /* Check mark */
+}
+
+.requirements .unmet {
+    color: var(--color-error);
+}
+
+.requirements .unmet::before {
+    content: "\2717"; /* Cross */
+}
+
+/* Only for screen readers */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 .form-actions {
     display: flex;
     flex-wrap: wrap;
@@ -261,22 +407,6 @@ main {
 .form-status {
     margin: 0.5rem 0;
     color: var(--color-text-muted);
-}
-
-/* A button that looks like a link (e.g. "Log out", which must be a POST form) */
-.link-button {
-    padding: 0;
-    font: inherit;
-    font-size: 0.85rem;
-    color: var(--color-text-muted);
-    text-decoration: underline;
-    background: none;
-    border: none;
-    cursor: pointer;
-}
-
-.logout {
-    margin-top: 1.5rem;
 }
 
 /* ---------- Navigation bar ---------- */
@@ -326,22 +456,41 @@ main {
     color: var(--color-link);
 }
 
-/* ---------- Theme toggle ---------- */
+/* Right side of the nav bar: login status and theme toggle */
+.nav-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+}
 
-.theme-toggle {
+/* "Log in" (a link), "Log out" and the theme toggle */
+.nav-button {
     flex-shrink: 0;
     padding: 0.4rem 0.8rem;
     font: inherit;
     font-size: 0.9rem;
     color: var(--color-text);
+    text-decoration: none;
+    white-space: nowrap;
     background-color: transparent;
     border: 1px solid var(--color-border);
     border-radius: 999px;
     cursor: pointer;
 }
 
-.theme-toggle:hover {
+.nav-button:hover {
     border-color: var(--color-text);
+}
+
+.nav-username {
+    max-width: 10rem;
+    overflow: hidden;
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 /* ---------- Contact footer ---------- */

@@ -1,5 +1,6 @@
 # Content for the Blog page (/blog).
 # Edit the values below and save; with DevTools the running app picks up changes automatically.
+# The posts themselves are stored in the database: log in as the admin and write them on the page.
 pages:
     blog:
         # Shown in the browser tab
@@ -11,4 +12,4 @@ pages:
         # Intro text. Keep the "|" and indent the text below it.
         # Leave a blank line between paragraphs; single line breaks are joined with a space.
         intro: |
-            Coming soon: posts about what I'm learning and working on.
+            Posts about what I'm learning and working on.
