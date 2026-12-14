@@ -1,0 +1,15 @@
+# Content for the My Account page (/account), which is only shown to logged-in users.
+# Edit the values below and save; with DevTools the running app picks up changes automatically.
+# The account details and forms below the intro are in templates/account.html.
+pages:
+    account:
+        # Shown in the browser tab
+        page-title: My Account
+
+        # Main heading at the top of the page
+        heading: My Account
+
+        # Intro text. Keep the "|" and indent the text below it.
+        # Leave a blank line between paragraphs; single line breaks are joined with a space.
+        intro: |
+            Your account details and settings.

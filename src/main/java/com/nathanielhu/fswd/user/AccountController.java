@@ -11,24 +11,28 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 
+import com.nathanielhu.fswd.content.PagesProperties;
 import com.nathanielhu.fswd.limits.AttemptLimits;
 import com.nathanielhu.fswd.user.UserAccountService.EmailChangeResult;
 
 /**
- * The logged-in user's own account page (SecurityConfig requires a login for it): add or change
- * the email address, and get an emailed link for changing the password.
+ * The logged-in user's My Account page (SecurityConfig requires a login for it): add or change
+ * the email address, and get an emailed link for changing the password. The heading and intro
+ * come from account.yml.
  */
 @Controller
 public class AccountController {
 
+    private final PagesProperties pages;
     private final UserAccountService accounts;
     private final EmailConfirmationService confirmations;
     private final PasswordLinkService links;
     private final AccountMailer mailer;
     private final AttemptLimits limits;
 
-    public AccountController(UserAccountService accounts, EmailConfirmationService confirmations,
-            PasswordLinkService links, AccountMailer mailer, AttemptLimits limits) {
+    public AccountController(PagesProperties pages, UserAccountService accounts,
+            EmailConfirmationService confirmations, PasswordLinkService links, AccountMailer mailer, AttemptLimits limits) {
+        this.pages = pages;
         this.accounts = accounts;
         this.confirmations = confirmations;
         this.links = links;
@@ -95,6 +99,7 @@ public class AccountController {
 
     private String showPage(Model model, Principal user) {
         UserAccount account = accounts.find(user.getName());
+        model.addAttribute("page", pages.account());
         model.addAttribute("email", account.getEmail());
         model.addAttribute("pendingEmail", account.getPendingEmail());
         model.addAttribute("isAdmin", account.getRole() == Role.ADMIN);
