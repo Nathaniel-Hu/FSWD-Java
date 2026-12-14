@@ -293,8 +293,41 @@ main {
 
 /* ---------- Discover page ---------- */
 
+/* Has the page's background, so the list doesn't show around the card while scrolling under it */
+.my-profile {
+    padding: 1rem 0;
+    background-color: var(--color-bg);
+    transition: background-color 0.2s ease;
+}
+
+/* Only where enough of the screen is left for the list. --header-height comes from js/discover.js. */
+@media (min-width: 700px) and (min-height: 500px), (min-height: 750px) {
+    .my-profile {
+        position: sticky;
+        top: var(--header-height, 3.7rem);
+        z-index: 1;
+    }
+
+    /* Keeps links clear of the card when the page scrolls to them, e.g. with the Tab key */
+    .profile-list a {
+        scroll-margin-top: 25rem;
+    }
+}
+
+.profile-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.profiles-empty {
+    color: var(--color-text-muted);
+}
+
 .profile-card {
-    margin-top: 2rem;
     padding: 1.25rem 1.5rem;
     background-color: var(--color-footer-bg);
     border: 1px solid var(--color-border);

@@ -19,4 +19,6 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, Long> 
     boolean existsByEmail(String email);
 
     List<UserAccount> findByRole(Role role);
+
+    List<UserAccount> findByAwaitingConfirmationFalseOrderByUsername();
 }

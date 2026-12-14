@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.stringContainsInOrder;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -185,7 +186,7 @@ class ProfileTests {
                 .andExpect(content().string(containsString("value=\"Alice\"")));
     }
 
-    // ---------- "My Profile" on the Discover page ----------
+    // ---------- The Discover page ----------
 
     private ResultActions discoverAfterSaving(String... privateFields) throws Exception {
         var request = post("/account/profile").with(user("alice")).with(csrf())
@@ -200,8 +201,6 @@ class ProfileTests {
 
     @Test
     void discoverShowsTheUsersOwnProfile() throws Exception {
-        save("bob", "Bobby", "", "", "", "");
-
         discoverAfterSaving()
                 .andExpect(content().string(containsString("<h2>My Profile</h2>")))
                 .andExpect(content().string(containsString("<dd>alice</dd>")))
@@ -209,7 +208,7 @@ class ProfileTests {
                 .andExpect(content().string(containsString("<dd>Toronto</dd>")))
                 .andExpect(content().string(containsString("href=\"https://linkedin.com/in/alice-in\"")))
                 .andExpect(content().string(containsString("href=\"https://github.com/alice-hub\"")))
-                .andExpect(content().string(not(containsString("Bobby"))));
+                .andExpect(content().string(containsString("Nobody else is sharing their profile yet.")));
     }
 
     @ParameterizedTest
@@ -240,6 +239,43 @@ class ProfileTests {
                     .andExpect(content().string(not(containsString("<dt>LinkedIn</dt>"))))
                     .andExpect(content().string(not(containsString("<dt>GitHub</dt>"))));
         }
+    }
+
+    @Test
+    void discoverListsOtherPeopleByUsernameBelowTheUsersOwnProfile() throws Exception {
+        repository.saveAndFlush(new UserAccount("zoe", "{noop}unused", Role.USER));
+        save("zoe", "Zoe", "", "", "", "");
+        save("alice", "Alice", "", "", "", "");
+        save("bob", "", "", "Paris", "", "");
+
+        String page = mockMvc.perform(get("/discover").with(user("bob")))
+                .andExpect(content().string(stringContainsInOrder("My Profile", "<dd>bob</dd>", "<dd>Paris</dd>",
+                        "Other People", "<dd>alice</dd>", "<dd>Alice</dd>", "<dd>zoe</dd>", "<dd>Zoe</dd>")))
+                .andExpect(content().string(not(containsString("Nobody else"))))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(page).containsOnlyOnce("<dd>bob</dd>"); // Not in the list too
+    }
+
+    @Test
+    void discoverNeverShowsOtherPeoplesPrivateFields() throws Exception {
+        discoverAfterSaving("lastNamePrivate", "linkedinPrivate");
+
+        mockMvc.perform(get("/discover").with(user("bob")))
+                .andExpect(content().string(containsString("<dd>Firstname</dd>")))
+                .andExpect(content().string(containsString("alice-hub")))
+                .andExpect(content().string(not(containsString("Lastname"))))
+                .andExpect(content().string(not(containsString("alice-in"))));
+    }
+
+    @Test
+    void discoverDoesNotListPeopleWhoShareNothing() throws Exception {
+        // test-admin has an empty profile, and alice's is all private
+        discoverAfterSaving("firstNamePrivate", "lastNamePrivate", "locationPrivate", "linkedinPrivate", "githubPrivate");
+
+        mockMvc.perform(get("/discover").with(user("bob")))
+                .andExpect(content().string(not(containsString("<dd>alice</dd>"))))
+                .andExpect(content().string(not(containsString("<dd>test-admin</dd>"))))
+                .andExpect(content().string(containsString("Nobody else is sharing their profile yet.")));
     }
 
     @Test

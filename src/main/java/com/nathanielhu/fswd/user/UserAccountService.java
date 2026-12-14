@@ -1,6 +1,7 @@
 package com.nathanielhu.fswd.user;
 
 import java.time.Instant;
+import java.util.List;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.userdetails.User;
@@ -89,6 +90,18 @@ public class UserAccountService implements UserDetailsService {
     /** What other people may see of this user: nothing marked "Make private". */
     public PublicProfile publicProfile(String username) {
         return PublicProfile.of(find(username));
+    }
+
+    /**
+     * Everyone else's public profile, by username. People who filled in nothing, or made it all
+     * private, are left out: having an account isn't a reason to be listed.
+     */
+    public List<PublicProfile> otherPublicProfiles(String username) {
+        return repository.findByAwaitingConfirmationFalseOrderByUsername().stream()
+                .filter(account -> !account.getUsername().equals(username))
+                .map(PublicProfile::of)
+                .filter(PublicProfile::hasDetails)
+                .toList();
     }
 
     @Transactional

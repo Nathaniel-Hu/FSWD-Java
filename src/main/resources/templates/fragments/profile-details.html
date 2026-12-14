@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- The fields of one PublicProfile, for the Discover page. Empty and private fields are null, and left out. -->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+    <body>
+        <dl class="details-list" th:fragment="details(person)">
+            <dt>Username</dt>
+            <dd th:text="${person.username}">username</dd>
+            <th:block th:if="${person.name() != null}">
+                <dt>Name</dt>
+                <dd th:text="${person.name()}">First Last</dd>
+            </th:block>
+            <th:block th:if="${person.location != null}">
+                <dt>Location</dt>
+                <dd th:text="${person.location}">City, Country</dd>
+            </th:block>
+            <th:block th:if="${person.linkedinUrl != null}">
+                <dt>LinkedIn</dt>
+                <dd><a th:href="${person.linkedinUrl}" target="_blank" rel="noopener"
+                       th:text="${#strings.substringAfter(person.linkedinUrl, '://')}">linkedin.com/in/your-name</a></dd>
+            </th:block>
+            <th:block th:if="${person.githubUrl != null}">
+                <dt>GitHub</dt>
+                <dd><a th:href="${person.githubUrl}" target="_blank" rel="noopener"
+                       th:text="${#strings.substringAfter(person.githubUrl, '://')}">github.com/your-name</a></dd>
+            </th:block>
+        </dl>
+    </body>
+</html>

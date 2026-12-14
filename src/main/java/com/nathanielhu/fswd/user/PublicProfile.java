@@ -27,4 +27,9 @@ public record PublicProfile(String username, String firstName, String lastName, 
                 .collect(Collectors.joining(" "));
         return name.isEmpty() ? null : name;
     }
+
+    /** Whether there's anything to show besides the username. */
+    boolean hasDetails() {
+        return name() != null || location != null || linkedinUrl != null || githubUrl != null;
+    }
 }
