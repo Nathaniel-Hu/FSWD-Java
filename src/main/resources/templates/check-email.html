@@ -17,6 +17,7 @@
                 If the address is wrong, <a th:href="@{/signup}">sign up again</a> with the same username and password.
             </p>
             <p role="status" th:if="${param.sent}">If the last link was more than a minute ago, we've sent a new one.</p>
+            <p class="form-error" role="alert" th:if="${param.tooMany}">We've sent too many links. Please try again later.</p>
 
             <form method="post" th:action="@{/check-email}">
                 <button class="button" type="submit">Send again</button>

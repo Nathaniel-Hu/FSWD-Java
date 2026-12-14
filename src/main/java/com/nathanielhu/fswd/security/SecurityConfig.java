@@ -1,16 +1,12 @@
 package com.nathanielhu.fswd.security;
 
-import static org.springframework.security.config.Customizer.withDefaults;
-
 import java.io.IOException;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.authentication.AccountStatusUserDetailsChecker;
 import org.springframework.security.authentication.AuthenticationProvider;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.session.SessionRegistryImpl;
@@ -18,12 +14,16 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.DefaultRedirectStrategy;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
+import org.springframework.security.web.authentication.www.BasicAuthenticationEntryPoint;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.security.web.session.SessionInformationExpiredEvent;
 import org.springframework.security.web.util.matcher.RequestMatcher;
+
+import com.nathanielhu.fswd.limits.AttemptLimits;
 
 /**
  * Who can do what. Every page is public except the account page, and so is every GET request to the API. Any logged-in user can comment
@@ -63,18 +63,25 @@ public class SecurityConfig {
         return PasswordEncoderFactories.createDelegatingPasswordEncoder();
     }
 
-    /**
-     * Checks logins against the database. By default, Spring Security checks whether an account is
-     * disabled (email not confirmed yet) before the password. This does it after, so only someone
-     * with the right password is told that the account exists but isn't confirmed.
-     */
     @Bean
-    AuthenticationProvider authenticationProvider(UserDetailsService users, PasswordEncoder passwordEncoder) {
-        DaoAuthenticationProvider provider = new DaoAuthenticationProvider(users);
-        provider.setPasswordEncoder(passwordEncoder);
-        provider.setPreAuthenticationChecks(user -> { });
-        provider.setPostAuthenticationChecks(new AccountStatusUserDetailsChecker());
-        return provider;
+    AuthenticationProvider authenticationProvider(UserDetailsService users, PasswordEncoder passwordEncoder,
+            AttemptLimits limits) {
+        return new LoginProvider(users, passwordEncoder, limits.wrongPasswords());
+    }
+
+    // A failed or missing Basic login gets the standard 401, or a 429 ("Too Many Requests") with the
+    // number of seconds to wait. (The login page shows its own message; see PageController.)
+    private static AuthenticationEntryPoint basicAuthEntryPoint() {
+        BasicAuthenticationEntryPoint standard = new BasicAuthenticationEntryPoint();
+        standard.setRealmName("Realm");
+        return (request, response, exception) -> {
+            if (exception instanceof TooManyAttemptsException tooMany) {
+                response.setHeader("Retry-After", String.valueOf(tooMany.waitTime().toSeconds() + 1));
+                response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
+            } else {
+                standard.commence(request, response, exception);
+            }
+        };
     }
 
     /** Keeps track of who is logged in where, so a password change can end those sessions (see PasswordLinkService). */
@@ -122,7 +129,7 @@ public class SecurityConfig {
                         .failureHandler(ReturnPage::loginFailed))
                 .logout(logout -> logout.logoutSuccessHandler((request, response, authentication) ->
                         new DefaultRedirectStrategy().sendRedirect(request, response, ReturnPage.of(request))))
-                .httpBasic(withDefaults())
+                .httpBasic(basic -> basic.authenticationEntryPoint(basicAuthEntryPoint()))
                 .sessionManagement(session -> session
                         .maximumSessions(-1) // No limit: this is only here to use the registry
                         .sessionRegistry(sessionRegistry)

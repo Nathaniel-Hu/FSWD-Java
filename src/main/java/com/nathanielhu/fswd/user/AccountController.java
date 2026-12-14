@@ -2,12 +2,17 @@ package com.nathanielhu.fswd.user;
 
 import java.security.Principal;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+
+import com.nathanielhu.fswd.limits.AttemptLimits;
+import com.nathanielhu.fswd.user.UserAccountService.EmailChangeResult;
 
 /**
  * The logged-in user's own account page (SecurityConfig requires a login for it): add or change
@@ -20,13 +25,15 @@ public class AccountController {
     private final EmailConfirmationService confirmations;
     private final PasswordLinkService links;
     private final AccountMailer mailer;
+    private final AttemptLimits limits;
 
     public AccountController(UserAccountService accounts, EmailConfirmationService confirmations,
-            PasswordLinkService links, AccountMailer mailer) {
+            PasswordLinkService links, AccountMailer mailer, AttemptLimits limits) {
         this.accounts = accounts;
         this.confirmations = confirmations;
         this.links = links;
         this.mailer = mailer;
+        this.limits = limits;
     }
 
     @GetMapping("/account")
@@ -49,21 +56,41 @@ public class AccountController {
      */
     @PostMapping("/account/email")
     public String changeEmail(@ModelAttribute("form") EmailForm form, BindingResult errors,
-            Model model, Principal user) {
+            Model model, Principal user, HttpServletRequest request) {
         Requirement.checkEmail(form.email(), errors);
         if (!errors.hasErrors()) {
-            switch (accounts.changeEmail(user.getName(), form.email(), form.currentPassword())) {
-                case WRONG_PASSWORD -> errors.rejectValue("currentPassword", "wrong", "Wrong password.");
-                case EMAIL_TAKEN -> errors.rejectValue("email", "taken", "There's already an account with that email.");
-                case TOO_SOON -> errors.rejectValue("email", "tooSoon", "We just sent you a link. Wait a minute before asking for another.");
-                case CONFIRMATION_NEEDED -> { }
-            }
+            changeEmail(form, errors, user.getName(), request.getRemoteAddr());
         }
-        if (errors.hasErrors()) {
-            return showPage(model, user);
+        return errors.hasErrors() ? showPage(model, user) : "redirect:/account";
+    }
+
+    // Counts towards two limits: wrong passwords (like a login) and confirmation emails (like a sign-up)
+    private void changeEmail(EmailForm form, BindingResult errors, String username, String ipAddress) {
+        if (!limits.wrongPasswords().tryAttempt(ipAddress)) {
+            errors.rejectValue("currentPassword", "tooMany", "Too many wrong passwords. Try again in "
+                    + limits.wrongPasswords().waitMinutes(ipAddress) + " min.");
+            return;
         }
-        confirmations.createLink(user.getName()).ifPresent(mailer::sendConfirmationLink);
-        return "redirect:/account";
+        if (!limits.signups().tryAttempt(ipAddress)) {
+            limits.wrongPasswords().giveBack(ipAddress);
+            errors.rejectValue("email", "tooMany", "We've sent too many links. Try again in "
+                    + limits.signups().waitMinutes(ipAddress) + " min.");
+            return;
+        }
+
+        var result = accounts.changeEmail(username, form.email(), form.currentPassword());
+        if (result != EmailChangeResult.WRONG_PASSWORD) {
+            limits.wrongPasswords().giveBack(ipAddress);
+        }
+        if (result != EmailChangeResult.CONFIRMATION_NEEDED) {
+            limits.signups().giveBack(ipAddress);
+        }
+        switch (result) {
+            case WRONG_PASSWORD -> errors.rejectValue("currentPassword", "wrong", "Wrong password.");
+            case EMAIL_TAKEN -> errors.rejectValue("email", "taken", "There's already an account with that email.");
+            case TOO_SOON -> errors.rejectValue("email", "tooSoon", "We just sent you a link. Wait a minute before asking for another.");
+            case CONFIRMATION_NEEDED -> confirmations.createLink(username).ifPresent(mailer::sendConfirmationLink);
+        }
     }
 
     private String showPage(Model model, Principal user) {

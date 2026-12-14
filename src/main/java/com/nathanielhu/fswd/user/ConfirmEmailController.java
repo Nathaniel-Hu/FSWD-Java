@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.SessionAttribute;
 
+import com.nathanielhu.fswd.limits.AttemptLimits;
+
 /**
  * Confirming an email address:
  *
@@ -31,10 +33,13 @@ public class ConfirmEmailController {
 
     private final EmailConfirmationService confirmations;
     private final AccountMailer mailer;
+    private final AttemptLimits limits;
 
-    public ConfirmEmailController(EmailConfirmationService confirmations, AccountMailer mailer) {
+    public ConfirmEmailController(EmailConfirmationService confirmations, AccountMailer mailer,
+            AttemptLimits limits) {
         this.confirmations = confirmations;
         this.mailer = mailer;
+        this.limits = limits;
     }
 
     @GetMapping("/check-email")
@@ -49,9 +54,14 @@ public class ConfirmEmailController {
     }
 
     @PostMapping("/check-email")
-    public String sendAgain(@SessionAttribute(name = UNCONFIRMED_USERNAME, required = false) String username) {
+    public String sendAgain(@SessionAttribute(name = UNCONFIRMED_USERNAME, required = false) String username,
+            HttpServletRequest request) {
         if (username != null) {
-            confirmations.createLink(username).ifPresent(mailer::sendConfirmationLink);
+            if (!limits.signups().tryAttempt(request.getRemoteAddr())) {
+                return "redirect:/check-email?tooMany";
+            }
+            confirmations.createLink(username).ifPresentOrElse(mailer::sendConfirmationLink,
+                    () -> limits.signups().giveBack(request.getRemoteAddr())); // Nothing was sent
         }
         return "redirect:/check-email?sent";
     }

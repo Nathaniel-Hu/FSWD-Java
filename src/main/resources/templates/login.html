@@ -17,7 +17,10 @@
             <p role="status" th:if="${param.passwordChanged}">Your password has been changed. Log in with the new one.</p>
             <p role="status" th:if="${param.sessionEnded}">You've been logged out because your password was changed.</p>
 
-            <p class="form-error" role="alert" th:if="${param.error}">Wrong username or password.</p>
+            <p class="form-error" role="alert" th:if="${waitMinutes != null}">
+                Too many failed logins. Try again in <span th:text="${waitMinutes == 1 ? '1 minute' : waitMinutes + ' minutes'}">15 minutes</span>.
+            </p>
+            <p class="form-error" role="alert" th:if="${param.error != null and waitMinutes == null}">Wrong username or password.</p>
 
             <form class="login-form" method="post" th:action="@{/login}">
                 <input type="hidden" name="from" th:if="${from}" th:value="${from}">
