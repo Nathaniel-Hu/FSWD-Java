@@ -1,5 +1,8 @@
 <!DOCTYPE html>
-<!-- Content comes from src/main/resources/discover.yml; edit that file, not this one. -->
+<!--
+    Heading and intro come from src/main/resources/discover.yml; the profile comes from the database.
+    It's a PublicProfile, so fields marked "Make private" are already left out.
+-->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
     <head th:replace="~{fragments/layout :: head(${page.pageTitle})}"></head>
     <body>
@@ -10,6 +13,35 @@
             <p th:each="paragraph : ${page.introParagraphs()}" th:text="${paragraph}">
                 Intro text.
             </p>
+
+            <section class="profile-card">
+                <h2>My Profile</h2>
+                <dl class="details-list">
+                    <dt>Username</dt>
+                    <dd th:text="${myProfile.username}">username</dd>
+                    <th:block th:if="${myProfile.name() != null}">
+                        <dt>Name</dt>
+                        <dd th:text="${myProfile.name()}">First Last</dd>
+                    </th:block>
+                    <th:block th:if="${myProfile.location != null}">
+                        <dt>Location</dt>
+                        <dd th:text="${myProfile.location}">City, Country</dd>
+                    </th:block>
+                    <th:block th:if="${myProfile.linkedinUrl != null}">
+                        <dt>LinkedIn</dt>
+                        <dd><a th:href="${myProfile.linkedinUrl}" target="_blank" rel="noopener"
+                               th:text="${#strings.substringAfter(myProfile.linkedinUrl, '://')}">linkedin.com/in/your-name</a></dd>
+                    </th:block>
+                    <th:block th:if="${myProfile.githubUrl != null}">
+                        <dt>GitHub</dt>
+                        <dd><a th:href="${myProfile.githubUrl}" target="_blank" rel="noopener"
+                               th:text="${#strings.substringAfter(myProfile.githubUrl, '://')}">github.com/your-name</a></dd>
+                    </th:block>
+                </dl>
+                <p class="profile-card-note">
+                    Empty and private fields aren't shown. You can change them on <a th:href="@{/account}">My Account</a>.
+                </p>
+            </section>
         </main>
 
         <footer th:replace="~{fragments/layout :: footer}"></footer>

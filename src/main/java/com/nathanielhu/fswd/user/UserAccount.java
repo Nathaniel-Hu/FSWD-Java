@@ -88,8 +88,8 @@ public class UserAccount {
     @Column(length = LINK_MAX)
     private String githubUrl;
 
-    // Which profile fields the user doesn't want shown to others. Anything that shows profiles to
-    // other people must check these. The default is for accounts from before these columns existed.
+    // Which profile fields the user doesn't want shown to others. PublicProfile
+    // leaves these out. The default is for accounts from before these columns existed.
     @Column(nullable = false)
     @ColumnDefault("false")
     private boolean firstNamePrivate;

@@ -132,7 +132,7 @@ class PageControllerTests {
 
     @Test
     void discoverPageShowsContentFromItsYmlFileAndIsMarkedInTheNavBar() throws Exception {
-        mockMvc.perform(get("/discover").with(user("someone").roles("USER")))
+        mockMvc.perform(get("/discover").with(user("test-admin").roles("ADMIN")))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<title>Discover Title</title>")))
                 .andExpect(content().string(containsString("<h1>Discover Heading</h1>")))

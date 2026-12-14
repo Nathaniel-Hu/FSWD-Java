@@ -1,5 +1,7 @@
 package com.nathanielhu.fswd;
 
+import java.security.Principal;
+
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.stereotype.Controller;
@@ -12,6 +14,7 @@ import com.nathanielhu.fswd.comment.CommentService;
 import com.nathanielhu.fswd.content.PagesProperties;
 import com.nathanielhu.fswd.limits.AttemptLimits;
 import com.nathanielhu.fswd.scripture.ScriptureService;
+import com.nathanielhu.fswd.user.UserAccountService;
 
 /**
  * Serves the site's pages. Each method returns the name of a template in
@@ -25,14 +28,16 @@ public class PageController {
     private final ScriptureService scriptures;
     private final BlogPostService posts;
     private final CommentService comments;
+    private final UserAccountService accounts;
     private final AttemptLimits limits;
 
     public PageController(PagesProperties pages, ScriptureService scriptures, BlogPostService posts,
-            CommentService comments, AttemptLimits limits) {
+            CommentService comments, UserAccountService accounts, AttemptLimits limits) {
         this.pages = pages;
         this.scriptures = scriptures;
         this.posts = posts;
         this.comments = comments;
+        this.accounts = accounts;
         this.limits = limits;
     }
 
@@ -79,10 +84,11 @@ public class PageController {
         return "scripture";
     }
 
-    /** Only for logged-in users (see SecurityConfig). */
+    /** Only for logged-in users (see SecurityConfig). Shows their own profile, without the private fields. */
     @GetMapping("/discover")
-    public String discover(Model model) {
+    public String discover(Model model, Principal user) {
         model.addAttribute("page", pages.discover());
+        model.addAttribute("myProfile", accounts.publicProfile(user.getName()));
         return "discover";
     }
 

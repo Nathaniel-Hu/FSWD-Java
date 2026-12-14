@@ -86,6 +86,11 @@ public class UserAccountService implements UserDetailsService {
         return linkExpired || passwordEncoder.matches(password, account.getPasswordHash());
     }
 
+    /** What other people may see of this user: nothing marked "Make private". */
+    public PublicProfile publicProfile(String username) {
+        return PublicProfile.of(find(username));
+    }
+
     @Transactional
     void updateProfile(String username, ProfileForm profile) {
         find(username).setProfile(profile); // Saved when the transaction ends

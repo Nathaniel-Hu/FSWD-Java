@@ -13,6 +13,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.List;
+
 import jakarta.persistence.EntityManager;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -28,7 +30,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
-/** The optional profile (name, location and links) on the account page. */
+/** The optional profile (name, location and links): editing it on My Account, and showing it on Discover. */
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional // Accounts created by a test are removed afterwards
@@ -181,6 +183,63 @@ class ProfileTests {
         mockMvc.perform(post("/account/email").with(user("alice")).with(csrf()).param("email", "not-an-email"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("value=\"Alice\"")));
+    }
+
+    // ---------- "My Profile" on the Discover page ----------
+
+    private ResultActions discoverAfterSaving(String... privateFields) throws Exception {
+        var request = post("/account/profile").with(user("alice")).with(csrf())
+                .param("firstName", "Firstname").param("lastName", "Lastname").param("location", "Toronto")
+                .param("linkedinUrl", "linkedin.com/in/alice-in").param("githubUrl", "github.com/alice-hub");
+        for (String field : privateFields) {
+            request.param(field, "true");
+        }
+        mockMvc.perform(request).andExpect(redirectedUrl("/account?profileSaved"));
+        return mockMvc.perform(get("/discover").with(user("alice"))).andExpect(status().isOk());
+    }
+
+    @Test
+    void discoverShowsTheUsersOwnProfile() throws Exception {
+        save("bob", "Bobby", "", "", "", "");
+
+        discoverAfterSaving()
+                .andExpect(content().string(containsString("<h2>My Profile</h2>")))
+                .andExpect(content().string(containsString("<dd>alice</dd>")))
+                .andExpect(content().string(containsString("<dd>Firstname Lastname</dd>")))
+                .andExpect(content().string(containsString("<dd>Toronto</dd>")))
+                .andExpect(content().string(containsString("href=\"https://linkedin.com/in/alice-in\"")))
+                .andExpect(content().string(containsString("href=\"https://github.com/alice-hub\"")))
+                .andExpect(content().string(not(containsString("Bobby"))));
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "firstNamePrivate, Firstname",
+            "lastNamePrivate,  Lastname",
+            "locationPrivate,  Toronto",
+            "linkedinPrivate,  alice-in",
+            "githubPrivate,    alice-hub"
+    })
+    void discoverLeavesOutOnlyThePrivateField(String checkbox, String hidden) throws Exception {
+        var page = discoverAfterSaving(checkbox);
+        for (String value : List.of("Firstname", "Lastname", "Toronto", "alice-in", "alice-hub")) {
+            page.andExpect(content().string(value.equals(hidden)
+                    ? not(containsString(value)) : containsString(value)));
+        }
+    }
+
+    @Test
+    void discoverShowsOnlyTheUsernameWhenEverythingIsPrivateOrEmpty() throws Exception {
+        for (var page : List.of(
+                mockMvc.perform(get("/discover").with(user("bob"))),
+                discoverAfterSaving("firstNamePrivate", "lastNamePrivate", "locationPrivate",
+                        "linkedinPrivate", "githubPrivate"))) {
+            page.andExpect(content().string(containsString("<dt>Username</dt>")))
+                    .andExpect(content().string(not(containsString("<dt>Name</dt>"))))
+                    .andExpect(content().string(not(containsString("<dt>Location</dt>"))))
+                    .andExpect(content().string(not(containsString("<dt>LinkedIn</dt>"))))
+                    .andExpect(content().string(not(containsString("<dt>GitHub</dt>"))));
+        }
     }
 
     @Test
