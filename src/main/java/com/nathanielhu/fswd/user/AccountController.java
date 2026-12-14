@@ -3,6 +3,7 @@ package com.nathanielhu.fswd.user;
 import java.security.Principal;
 
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.Valid;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -16,9 +17,9 @@ import com.nathanielhu.fswd.limits.AttemptLimits;
 import com.nathanielhu.fswd.user.UserAccountService.EmailChangeResult;
 
 /**
- * The logged-in user's My Account page (SecurityConfig requires a login for it): add or change
- * the email address, and get an emailed link for changing the password. The heading and intro
- * come from account.yml.
+ * The logged-in user's My Account page (SecurityConfig requires a login for it): fill in the
+ * optional profile, add or change the email address, and get an emailed link for changing the
+ * password. The heading and intro come from account.yml.
  */
 @Controller
 public class AccountController {
@@ -42,8 +43,17 @@ public class AccountController {
 
     @GetMapping("/account")
     public String account(Model model, Principal user) {
-        model.addAttribute("form", new EmailForm("", ""));
         return showPage(model, user);
+    }
+
+    @PostMapping("/account/profile")
+    public String saveProfile(@Valid @ModelAttribute("profileForm") ProfileForm form, BindingResult errors,
+            Model model, Principal user) {
+        if (errors.hasErrors()) {
+            return showPage(model, user);
+        }
+        accounts.updateProfile(user.getName(), form);
+        return "redirect:/account?profileSaved";
     }
 
     @PostMapping("/account/password-link")
@@ -99,6 +109,13 @@ public class AccountController {
 
     private String showPage(Model model, Principal user) {
         UserAccount account = accounts.find(user.getName());
+        // After a mistake, the submitted form is already in the model, with its errors: keep that one
+        if (!model.containsAttribute("form")) {
+            model.addAttribute("form", new EmailForm("", ""));
+        }
+        if (!model.containsAttribute("profileForm")) {
+            model.addAttribute("profileForm", ProfileForm.of(account));
+        }
         model.addAttribute("page", pages.account());
         model.addAttribute("email", account.getEmail());
         model.addAttribute("pendingEmail", account.getPendingEmail());

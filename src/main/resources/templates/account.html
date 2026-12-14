@@ -30,6 +30,49 @@
                 </p>
             </section>
 
+            <section class="account-section">
+                <h2>Profile</h2>
+                <p>Everything here is optional.</p>
+                <p role="status" th:if="${param.profileSaved}">Your profile is saved.</p>
+                <form class="profile-form" method="post" th:action="@{/account/profile}" th:object="${profileForm}">
+                    <div class="form-row">
+                        <label class="field">
+                            First name
+                            <input name="firstName" type="text" maxlength="50" autocomplete="given-name"
+                                   th:value="*{firstName}" th:attr="aria-invalid=${#fields.hasErrors('firstName') ? 'true' : null}">
+                            <span class="field-error" th:each="error : ${#fields.errors('firstName')}" th:text="${error}"></span>
+                        </label>
+                        <label class="field">
+                            Last name
+                            <input name="lastName" type="text" maxlength="50" autocomplete="family-name"
+                                   th:value="*{lastName}" th:attr="aria-invalid=${#fields.hasErrors('lastName') ? 'true' : null}">
+                            <span class="field-error" th:each="error : ${#fields.errors('lastName')}" th:text="${error}"></span>
+                        </label>
+                    </div>
+                    <label class="field">
+                        Location
+                        <input name="location" type="text" maxlength="100" placeholder="City, Country"
+                               th:value="*{location}" th:attr="aria-invalid=${#fields.hasErrors('location') ? 'true' : null}">
+                        <span class="field-error" th:each="error : ${#fields.errors('location')}" th:text="${error}"></span>
+                    </label>
+                    <label class="field">
+                        LinkedIn
+                        <input name="linkedinUrl" type="text" maxlength="200" inputmode="url" placeholder="linkedin.com/in/your-name"
+                               th:value="*{linkedinUrl}" th:attr="aria-invalid=${#fields.hasErrors('linkedinUrl') ? 'true' : null}">
+                        <span class="field-error" th:each="error : ${#fields.errors('linkedinUrl')}" th:text="${error}"></span>
+                    </label>
+                    <label class="field">
+                        GitHub
+                        <input name="githubUrl" type="text" maxlength="200" inputmode="url" placeholder="github.com/your-name"
+                               th:value="*{githubUrl}" th:attr="aria-invalid=${#fields.hasErrors('githubUrl') ? 'true' : null}">
+                        <span class="field-error" th:each="error : ${#fields.errors('githubUrl')}" th:text="${error}"></span>
+                    </label>
+                    <div class="form-actions">
+                        <button class="button" type="submit">Save profile</button>
+                    </div>
+                </form>
+            </section>
+
             <th:block th:unless="${isAdmin}">
                 <section class="account-section">
                     <h2>Password</h2>

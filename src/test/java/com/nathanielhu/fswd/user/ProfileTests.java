@@ -1,0 +1,153 @@
+package com.nathanielhu.fswd.user;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import jakarta.persistence.EntityManager;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Transactional;
+
+/** The optional profile (name, location and links) on the account page. */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional // Accounts created by a test are removed afterwards
+class ProfileTests {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private UserAccountRepository repository;
+
+    @Autowired
+    private EntityManager entityManager;
+
+    @BeforeEach
+    void createUsers() {
+        repository.saveAndFlush(new UserAccount("alice", "{noop}unused", Role.USER));
+        repository.saveAndFlush(new UserAccount("bob", "{noop}unused", Role.USER));
+    }
+
+    private ResultActions save(String username, String firstName, String lastName, String location,
+            String linkedinUrl, String githubUrl) throws Exception {
+        return mockMvc.perform(post("/account/profile").with(user(username)).with(csrf())
+                .param("firstName", firstName).param("lastName", lastName).param("location", location)
+                .param("linkedinUrl", linkedinUrl).param("githubUrl", githubUrl));
+    }
+
+    // Read from the database again, not from objects Hibernate still has in memory
+    private ProfileForm savedProfile(String username) {
+        entityManager.flush();
+        entityManager.clear();
+        return ProfileForm.of(repository.findByUsername(username).orElseThrow());
+    }
+
+    @Test
+    void theProfileIsSavedAndShownAgain() throws Exception {
+        save("alice", " Alice ", "O'Neil", "Toronto, Canada",
+                "https://www.linkedin.com/in/alice", "https://github.com/alice")
+                .andExpect(redirectedUrl("/account?profileSaved"));
+
+        assertThat(savedProfile("alice")).isEqualTo(new ProfileForm("Alice", "O'Neil", "Toronto, Canada",
+                "https://www.linkedin.com/in/alice", "https://github.com/alice"));
+        assertThat(savedProfile("bob")).isEqualTo(new ProfileForm(null, null, null, null, null));
+        mockMvc.perform(get("/account").with(user("alice")))
+                .andExpect(content().string(containsString("value=\"Alice\"")))
+                .andExpect(content().string(containsString("value=\"Toronto, Canada\"")))
+                .andExpect(content().string(containsString("value=\"https://github.com/alice\"")));
+    }
+
+    @Test
+    void everyFieldIsOptionalAndCanBeCleared() throws Exception {
+        save("alice", "Alice", "Smith", "Toronto", "linkedin.com/in/alice", "github.com/alice");
+        save("alice", "", " ", "", "", "").andExpect(redirectedUrl("/account?profileSaved"));
+
+        assertThat(savedProfile("alice")).isEqualTo(new ProfileForm(null, null, null, null, null));
+    }
+
+    @Test
+    void theAdminHasAProfileToo() throws Exception {
+        save("test-admin", "Ada", "", "", "", "").andExpect(redirectedUrl("/account?profileSaved"));
+
+        assertThat(savedProfile("test-admin").firstName()).isEqualTo("Ada");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "linkedin.com/in/alice,            github.com/alice",
+            "http://ca.linkedin.com/in/alice/, http://www.github.com/alice/",
+            "https://linkedin.com/in/alice?trk=x, HTTPS://GitHub.com/Alice-1"
+    })
+    void linksCanBeTypedInDifferentWays(String linkedinUrl, String githubUrl) throws Exception {
+        save("alice", "", "", "", linkedinUrl, githubUrl).andExpect(redirectedUrl("/account?profileSaved"));
+
+        assertThat(savedProfile("alice").linkedinUrl()).startsWith("https://");
+        assertThat(savedProfile("alice").githubUrl()).startsWithIgnoringCase("https://");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "linkedinUrl, javascript:alert(1)//linkedin.com/in/alice",
+            "linkedinUrl, https://evil.example/linkedin.com/in/alice",
+            "linkedinUrl, https://linkedin.com.evil.example/in/alice",
+            "linkedinUrl, https://github.com/alice",
+            "githubUrl,   javascript:alert(1)",
+            "githubUrl,   https://github.com@evil.example/alice",
+            "githubUrl,   https://evilgithub.com/alice",
+            "githubUrl,   alice"
+    })
+    void otherLinksAreRefusedAndWhatWasTypedIsKept(String field, String link) throws Exception {
+        mockMvc.perform(post("/account/profile").with(user("alice")).with(csrf())
+                .param("firstName", "Alice").param(field, link))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("profileForm", field))
+                .andExpect(content().string(containsString("value=\"Alice\"")))
+                .andExpect(content().string(containsString("value=\"" + link + "\"")))
+                .andExpect(content().string(containsString("Enter a link to a ")));
+
+        assertThat(savedProfile("alice")).isEqualTo(new ProfileForm(null, null, null, null, null));
+    }
+
+    @Test
+    void valuesThatAreTooLongAreRefused() throws Exception {
+        save("alice", "a".repeat(51), "a".repeat(51), "a".repeat(101),
+                "linkedin.com/in/" + "a".repeat(200), "github.com/" + "a".repeat(200))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeHasFieldErrors("profileForm",
+                        "firstName", "lastName", "location", "linkedinUrl", "githubUrl"))
+                .andExpect(content().string(containsString("Use at most 50 characters.")));
+    }
+
+    @Test
+    void aMistakeInTheEmailFormStillShowsTheSavedProfile() throws Exception {
+        save("alice", "Alice", "", "", "", "");
+
+        mockMvc.perform(post("/account/email").with(user("alice")).with(csrf()).param("email", "not-an-email"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"Alice\"")));
+    }
+
+    @Test
+    void savingNeedsALogin() throws Exception {
+        mockMvc.perform(post("/account/profile").with(csrf()).accept(MediaType.TEXT_HTML))
+                .andExpect(redirectedUrl("/login"));
+    }
+}

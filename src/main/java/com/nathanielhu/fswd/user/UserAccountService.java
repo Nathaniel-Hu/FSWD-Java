@@ -86,6 +86,11 @@ public class UserAccountService implements UserDetailsService {
         return linkExpired || passwordEncoder.matches(password, account.getPasswordHash());
     }
 
+    @Transactional
+    void updateProfile(String username, ProfileForm profile) {
+        find(username).setProfile(profile); // Saved when the transaction ends
+    }
+
     enum EmailChangeResult { CONFIRMATION_NEEDED, WRONG_PASSWORD, EMAIL_TAKEN, TOO_SOON }
 
     /** Starts adding or changing a user's email; it takes effect when the new address is confirmed. */

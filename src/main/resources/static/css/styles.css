@@ -301,11 +301,12 @@ main {
     overflow-wrap: anywhere;
 }
 
-/* ---------- Forms (admin forms, comments, login and sign-up pages) ---------- */
+/* ---------- Forms (admin forms, comments, profile, login and sign-up pages) ---------- */
 
 .scripture-form,
 .blog-form,
 .comment-form,
+.profile-form,
 .login-form {
     display: flex;
     flex-direction: column;
