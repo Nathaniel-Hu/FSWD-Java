@@ -79,6 +79,7 @@ public class PageController {
         return "scripture";
     }
 
+    /** Only for logged-in users (see SecurityConfig). */
     @GetMapping("/discover")
     public String discover(Model model) {
         model.addAttribute("page", pages.discover());

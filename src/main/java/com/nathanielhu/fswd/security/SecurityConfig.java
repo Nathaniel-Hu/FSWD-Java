@@ -26,7 +26,7 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 import com.nathanielhu.fswd.limits.AttemptLimits;
 
 /**
- * Who can do what. Every page is public except the account page, and so is every GET request to the API. Any logged-in user can comment
+ * Who can do what. Every page is public except Discover and My Account, and so is every GET request to the API. Any logged-in user can comment
  * on blog posts and delete their own comments. Any other request to the API (adding, editing or
  * deleting a scripture or blog post) needs the admin login. A login can be given two ways:
  *
@@ -117,7 +117,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/posts/*/comments").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/posts/*/comments/*").authenticated()
                         .requestMatchers(API).hasRole("ADMIN")
-                        .requestMatchers("/account/**").authenticated()
+                        .requestMatchers("/account/**", "/discover/**").authenticated()
                         .anyRequest().permitAll())
                 // The console is built from HTML frames. Allow frames from this site only
                 // (the default, DENY, would show a blank console); other sites still can't frame it.

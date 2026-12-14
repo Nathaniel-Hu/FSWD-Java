@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
@@ -25,6 +26,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
@@ -106,8 +109,7 @@ class PageControllerTests {
             "/projects, Projects",
             "/blog,     Blog",
             "/resume,   Resume",
-            "/scripture, Scripture",
-            "/discover, Discover"
+            "/scripture, Scripture"
     })
     void simplePagesShowContentFromTheirYmlFile(String path, String name) throws Exception {
         mockMvc.perform(get(path))
@@ -126,6 +128,35 @@ class PageControllerTests {
                 .andExpect(content().string(containsString("<p>Account intro.</p>")))
                 .andExpect(content().string(containsString("<a href=\"/account\" aria-current=\"page\">My Account</a>")))
                 .andExpect(content().string(containsString("<dd>test-admin</dd>")));
+    }
+
+    @Test
+    void discoverPageShowsContentFromItsYmlFileAndIsMarkedInTheNavBar() throws Exception {
+        mockMvc.perform(get("/discover").with(user("someone").roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<title>Discover Title</title>")))
+                .andExpect(content().string(containsString("<h1>Discover Heading</h1>")))
+                .andExpect(content().string(containsString("<p>Discover intro.</p>")))
+                .andExpect(content().string(containsString("<a href=\"/discover\" aria-current=\"page\">Discover</a>")));
+    }
+
+    @Test
+    void discoverPageNeedsALoginAndOpensAfterIt() throws Exception {
+        // Accept: text/html like a browser, so a missing login redirects instead of returning 401
+        var session = (MockHttpSession) mockMvc.perform(get("/discover").accept(MediaType.TEXT_HTML))
+                .andExpect(redirectedUrl("/login"))
+                .andReturn().getRequest().getSession(false);
+
+        mockMvc.perform(post("/login").session(session).with(csrf())
+                .param("username", "test-admin").param("password", "test-password"))
+                .andExpect(authenticated())
+                .andExpect(redirectedUrlPattern("**/discover*"));
+    }
+
+    @Test
+    void loggingOutFromDiscoverGoesToAPublicPage() throws Exception {
+        mockMvc.perform(post("/logout").with(user("someone").roles("USER")).with(csrf()).param("from", "/discover"))
+                .andExpect(redirectedUrl("/scripture"));
     }
 
     @Test
@@ -238,11 +269,12 @@ class PageControllerTests {
     // ---------- Logging in and out ----------
 
     @ParameterizedTest
-    @ValueSource(strings = { "/", "/projects", "/blog", "/resume", "/scripture", "/discover" })
+    @ValueSource(strings = { "/", "/projects", "/blog", "/resume", "/scripture" })
     void navBarShowsTheLoginStatusOnEveryPage(String path) throws Exception {
         mockMvc.perform(get(path))
                 .andExpect(content().string(containsString("href=\"/login?from=" + path + "\">Log in</a>")))
                 .andExpect(content().string(not(containsString("nav-username"))))
+                .andExpect(content().string(not(containsString("href=\"/discover\""))))
                 .andExpect(content().string(not(containsString("href=\"/account\""))))
                 .andExpect(content().string(not(containsString("action=\"/logout\""))));
 
@@ -257,7 +289,7 @@ class PageControllerTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "/", "/projects", "/blog", "/resume", "/scripture", "/discover" })
+    @ValueSource(strings = { "/", "/projects", "/blog", "/resume", "/scripture" })
     void loggingInAndOutGoesBackToThePageYouWereOn(String path) throws Exception {
         mockMvc.perform(login("test-password", path)).andExpect(redirectedUrl(path));
         mockMvc.perform(post("/logout").with(user("admin").roles("ADMIN")).with(csrf()).param("from", path))
@@ -332,8 +364,7 @@ class PageControllerTests {
             "/projects, Projects Title",
             "/blog,     Blog Title",
             "/resume,   Resume Title",
-            "/scripture, Scripture Title",
-            "/discover, Discover Title"
+            "/scripture, Scripture Title"
     })
     void everyPageHasNavBarWithCurrentPageMarkedAndContactFooter(String path, String title) throws Exception {
         mockMvc.perform(get(path))

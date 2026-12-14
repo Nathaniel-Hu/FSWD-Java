@@ -2,7 +2,7 @@
 <!--
     Shared page pieces, pulled into each page with th:replace:
       head(title)          - <head> with the theme script, stylesheet and page title
-      header(activePage)   - sticky nav bar; activePage highlights the matching link. "My Account" needs a login.
+      header(activePage)   - sticky nav bar; activePage highlights the matching link. "Discover" and "My Account" need a login.
                              Also shows "Log in", or the username and "Log out" (see LoginModelAdvice)
       footer               - "Contact Me" section, filled in from profile.yml
 -->
@@ -33,7 +33,7 @@
                     <li><a th:href="@{/blog}" th:aria-current="${activePage == 'blog'} ? 'page'">Blog</a></li>
                     <li><a th:href="@{/resume}" th:aria-current="${activePage == 'resume'} ? 'page'">Resume</a></li>
                     <li><a th:href="@{/scripture}" th:aria-current="${activePage == 'scripture'} ? 'page'">Scripture</a></li>
-                    <li><a th:href="@{/discover}" th:aria-current="${activePage == 'discover'} ? 'page'">Discover</a></li>
+                    <li th:if="${username != null}"><a th:href="@{/discover}" th:aria-current="${activePage == 'discover'} ? 'page'">Discover</a></li>
                     <li th:if="${username != null}"><a th:href="@{/account}" th:aria-current="${activePage == 'account'} ? 'page'">My Account</a></li>
                 </ul>
                 <!-- "from" is the page to come back to after logging in or out (see ReturnPage) -->

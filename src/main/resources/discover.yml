@@ -1,4 +1,4 @@
-# Content for the Discover page (/discover).
+# Content for the Discover page (/discover), which is only shown to logged-in users.
 # Edit the values below and save; with DevTools the running app picks up changes automatically.
 pages:
     discover:
