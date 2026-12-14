@@ -4,17 +4,19 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * Content for the site's simple pages, bound from the {@code pages.*} properties.
- * Each page's values live in its own file (projects.yml, blog.yml, resume.yml, scripture.yml, account.yml).
+ * Each page's values live in its own file (projects.yml, blog.yml, resume.yml, scripture.yml,
+ * discover.yml, account.yml).
  */
 @ConfigurationProperties(prefix = "pages")
 public record PagesProperties(PageContent projects, PageContent blog, PageContent resume, PageContent scripture,
-        PageContent account) {
+        PageContent discover, PageContent account) {
 
     public PagesProperties {
         projects = orDefault(projects, "Projects");
         blog = orDefault(blog, "Blog");
         resume = orDefault(resume, "Resume");
         scripture = orDefault(scripture, "Scripture");
+        discover = orDefault(discover, "Discover");
         account = orDefault(account, "My Account");
     }
 

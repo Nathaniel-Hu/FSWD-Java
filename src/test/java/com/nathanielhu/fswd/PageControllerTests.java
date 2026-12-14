@@ -58,6 +58,9 @@ import com.nathanielhu.fswd.scripture.ScriptureRepository;
         "pages.scripture.page-title=Scripture Title",
         "pages.scripture.heading=Scripture Heading",
         "pages.scripture.intro=Scripture intro.",
+        "pages.discover.page-title=Discover Title",
+        "pages.discover.heading=Discover Heading",
+        "pages.discover.intro=Discover intro.",
         "pages.account.page-title=Account Title",
         "pages.account.heading=Account Heading",
         "pages.account.intro=Account intro."
@@ -103,7 +106,8 @@ class PageControllerTests {
             "/projects, Projects",
             "/blog,     Blog",
             "/resume,   Resume",
-            "/scripture, Scripture"
+            "/scripture, Scripture",
+            "/discover, Discover"
     })
     void simplePagesShowContentFromTheirYmlFile(String path, String name) throws Exception {
         mockMvc.perform(get(path))
@@ -122,6 +126,12 @@ class PageControllerTests {
                 .andExpect(content().string(containsString("<p>Account intro.</p>")))
                 .andExpect(content().string(containsString("<a href=\"/account\" aria-current=\"page\">My Account</a>")))
                 .andExpect(content().string(containsString("<dd>test-admin</dd>")));
+    }
+
+    @Test
+    void discoverIsBetweenScriptureAndMyAccountInTheNavBar() throws Exception {
+        mockMvc.perform(get("/").with(user("someone").roles("USER")))
+                .andExpect(content().string(stringContainsInOrder(">Scripture</a>", ">Discover</a>", ">My Account</a>")));
     }
 
     @Test
@@ -228,7 +238,7 @@ class PageControllerTests {
     // ---------- Logging in and out ----------
 
     @ParameterizedTest
-    @ValueSource(strings = { "/", "/projects", "/blog", "/resume", "/scripture" })
+    @ValueSource(strings = { "/", "/projects", "/blog", "/resume", "/scripture", "/discover" })
     void navBarShowsTheLoginStatusOnEveryPage(String path) throws Exception {
         mockMvc.perform(get(path))
                 .andExpect(content().string(containsString("href=\"/login?from=" + path + "\">Log in</a>")))
@@ -247,7 +257,7 @@ class PageControllerTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "/", "/projects", "/blog", "/resume", "/scripture" })
+    @ValueSource(strings = { "/", "/projects", "/blog", "/resume", "/scripture", "/discover" })
     void loggingInAndOutGoesBackToThePageYouWereOn(String path) throws Exception {
         mockMvc.perform(login("test-password", path)).andExpect(redirectedUrl(path));
         mockMvc.perform(post("/logout").with(user("admin").roles("ADMIN")).with(csrf()).param("from", path))
@@ -322,7 +332,8 @@ class PageControllerTests {
             "/projects, Projects Title",
             "/blog,     Blog Title",
             "/resume,   Resume Title",
-            "/scripture, Scripture Title"
+            "/scripture, Scripture Title",
+            "/discover, Discover Title"
     })
     void everyPageHasNavBarWithCurrentPageMarkedAndContactFooter(String path, String title) throws Exception {
         mockMvc.perform(get(path))

@@ -24,7 +24,7 @@ final class ReturnPage {
 
     private static final String PARAMETER = "from";
     private static final String DEFAULT = "/scripture";
-    private static final Set<String> ALLOWED = Set.of("/", "/projects", "/blog", "/resume", "/scripture");
+    private static final Set<String> ALLOWED = Set.of("/", "/projects", "/blog", "/resume", "/scripture", "/discover");
 
     private ReturnPage() {
     }

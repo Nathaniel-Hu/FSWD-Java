@@ -16,7 +16,7 @@ import com.nathanielhu.fswd.scripture.ScriptureService;
 /**
  * Serves the site's pages. Each method returns the name of a template in
  * {@code src/main/resources/templates}. The simple pages also get their content
- * (from projects.yml, blog.yml, resume.yml, scripture.yml) as {@code ${page}}.
+ * (from projects.yml, blog.yml, resume.yml, scripture.yml, discover.yml) as {@code ${page}}.
  */
 @Controller
 public class PageController {
@@ -77,6 +77,12 @@ public class PageController {
         model.addAttribute("scripture", scriptures.random().orElse(null));
         model.addAttribute("isAdmin", request.isUserInRole("ADMIN"));
         return "scripture";
+    }
+
+    @GetMapping("/discover")
+    public String discover(Model model) {
+        model.addAttribute("page", pages.discover());
+        return "discover";
     }
 
     /**

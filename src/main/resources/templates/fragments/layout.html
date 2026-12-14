@@ -33,6 +33,7 @@
                     <li><a th:href="@{/blog}" th:aria-current="${activePage == 'blog'} ? 'page'">Blog</a></li>
                     <li><a th:href="@{/resume}" th:aria-current="${activePage == 'resume'} ? 'page'">Resume</a></li>
                     <li><a th:href="@{/scripture}" th:aria-current="${activePage == 'scripture'} ? 'page'">Scripture</a></li>
+                    <li><a th:href="@{/discover}" th:aria-current="${activePage == 'discover'} ? 'page'">Discover</a></li>
                     <li th:if="${username != null}"><a th:href="@{/account}" th:aria-current="${activePage == 'account'} ? 'page'">My Account</a></li>
                 </ul>
                 <!-- "from" is the page to come back to after logging in or out (see ReturnPage) -->
