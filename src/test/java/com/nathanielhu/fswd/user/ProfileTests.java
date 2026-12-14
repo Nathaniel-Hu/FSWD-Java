@@ -2,6 +2,8 @@ package com.nathanielhu.fswd.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -17,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -30,6 +33,9 @@ import org.springframework.transaction.annotation.Transactional;
 @AutoConfigureMockMvc
 @Transactional // Accounts created by a test are removed afterwards
 class ProfileTests {
+
+    private static final ProfileForm EMPTY = new ProfileForm(null, null, null, null, null,
+            false, false, false, false, false);
 
     @Autowired
     private MockMvc mockMvc;
@@ -67,8 +73,9 @@ class ProfileTests {
                 .andExpect(redirectedUrl("/account?profileSaved"));
 
         assertThat(savedProfile("alice")).isEqualTo(new ProfileForm("Alice", "O'Neil", "Toronto, Canada",
-                "https://www.linkedin.com/in/alice", "https://github.com/alice"));
-        assertThat(savedProfile("bob")).isEqualTo(new ProfileForm(null, null, null, null, null));
+                "https://www.linkedin.com/in/alice", "https://github.com/alice",
+                false, false, false, false, false));
+        assertThat(savedProfile("bob")).isEqualTo(EMPTY);
         mockMvc.perform(get("/account").with(user("alice")))
                 .andExpect(content().string(containsString("value=\"Alice\"")))
                 .andExpect(content().string(containsString("value=\"Toronto, Canada\"")))
@@ -80,7 +87,38 @@ class ProfileTests {
         save("alice", "Alice", "Smith", "Toronto", "linkedin.com/in/alice", "github.com/alice");
         save("alice", "", " ", "", "", "").andExpect(redirectedUrl("/account?profileSaved"));
 
-        assertThat(savedProfile("alice")).isEqualTo(new ProfileForm(null, null, null, null, null));
+        assertThat(savedProfile("alice")).isEqualTo(EMPTY);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "firstNamePrivate", "lastNamePrivate", "locationPrivate", "linkedinPrivate", "githubPrivate" })
+    void eachFieldCanBeMadePrivateAndBackOnItsOwn(String checkbox) throws Exception {
+        mockMvc.perform(post("/account/profile").with(user("alice")).with(csrf()).param(checkbox, "true"))
+                .andExpect(redirectedUrl("/account?profileSaved"));
+
+        // Only the ticked one is private
+        assertThat(savedProfile("alice")).isEqualTo(new ProfileForm(null, null, null, null, null,
+                checkbox.equals("firstNamePrivate"), checkbox.equals("lastNamePrivate"),
+                checkbox.equals("locationPrivate"), checkbox.equals("linkedinPrivate"),
+                checkbox.equals("githubPrivate")));
+        mockMvc.perform(get("/account").with(user("alice")))
+                .andExpect(content().string(matchesPattern(
+                        "(?s).*name=\"" + checkbox + "\"[^>]* checked=\"checked\".*")));
+
+        // Browsers leave out checkboxes that aren't ticked
+        mockMvc.perform(post("/account/profile").with(user("alice")).with(csrf()))
+                .andExpect(redirectedUrl("/account?profileSaved"));
+        assertThat(savedProfile("alice")).isEqualTo(EMPTY);
+        mockMvc.perform(get("/account").with(user("alice")))
+                .andExpect(content().string(not(containsString("checked=\"checked\""))));
+    }
+
+    @Test
+    void aMistakeInAFieldKeepsTheTickedCheckboxes() throws Exception {
+        mockMvc.perform(post("/account/profile").with(user("alice")).with(csrf())
+                .param("githubUrl", "alice").param("githubPrivate", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("checked=\"checked\"")));
     }
 
     @Test
@@ -123,7 +161,7 @@ class ProfileTests {
                 .andExpect(content().string(containsString("value=\"" + link + "\"")))
                 .andExpect(content().string(containsString("Enter a link to a ")));
 
-        assertThat(savedProfile("alice")).isEqualTo(new ProfileForm(null, null, null, null, null));
+        assertThat(savedProfile("alice")).isEqualTo(EMPTY);
     }
 
     @Test

@@ -88,6 +88,28 @@ public class UserAccount {
     @Column(length = LINK_MAX)
     private String githubUrl;
 
+    // Which profile fields the user doesn't want shown to others. Anything that shows profiles to
+    // other people must check these. The default is for accounts from before these columns existed.
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean firstNamePrivate;
+
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean lastNamePrivate;
+
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean locationPrivate;
+
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean linkedinPrivate;
+
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean githubPrivate;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -166,6 +188,11 @@ public class UserAccount {
         location = profile.location();
         linkedinUrl = profile.linkedinUrl();
         githubUrl = profile.githubUrl();
+        firstNamePrivate = profile.firstNamePrivate();
+        lastNamePrivate = profile.lastNamePrivate();
+        locationPrivate = profile.locationPrivate();
+        linkedinPrivate = profile.linkedinPrivate();
+        githubPrivate = profile.githubPrivate();
     }
 
     void makeRegularUser() {
@@ -226,6 +253,26 @@ public class UserAccount {
 
     public String getGithubUrl() {
         return githubUrl;
+    }
+
+    public boolean isFirstNamePrivate() {
+        return firstNamePrivate;
+    }
+
+    public boolean isLastNamePrivate() {
+        return lastNamePrivate;
+    }
+
+    public boolean isLocationPrivate() {
+        return locationPrivate;
+    }
+
+    public boolean isLinkedinPrivate() {
+        return linkedinPrivate;
+    }
+
+    public boolean isGithubPrivate() {
+        return githubPrivate;
     }
 
     public Instant getCreatedAt() {

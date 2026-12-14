@@ -301,6 +301,41 @@ main {
     overflow-wrap: anywhere;
 }
 
+/* A profile field with its "Make private" checkbox on the right */
+.profile-field {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.profile-field .field {
+    flex: 1;
+    min-width: 0;
+}
+
+/* First and last name share a line, wrapping on narrow screens */
+.form-row .profile-field {
+    flex: 1 1 18rem;
+}
+
+/* The top margin skips the field's label, so the checkbox lines up with the input */
+.private-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    height: 2.6rem;
+    margin-top: 1.75rem;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.private-toggle input {
+    margin: 0;
+    accent-color: var(--color-link);
+}
+
 /* ---------- Forms (admin forms, comments, profile, login and sign-up pages) ---------- */
 
 .scripture-form,

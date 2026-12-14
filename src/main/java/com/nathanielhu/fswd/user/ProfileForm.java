@@ -5,7 +5,8 @@ import jakarta.validation.constraints.Size;
 
 /**
  * The account page's form for the user's optional profile. Fields left empty become null, which
- * the checks below accept.
+ * the checks below accept. Each field has a "Make private" checkbox; browsers only send the ticked
+ * ones, so a missing one means not private.
  *
  * <p>The links must go to a LinkedIn or GitHub profile. That also keeps out harmful ones like
  * {@code javascript:...}, so they're safe to show as links.
@@ -19,7 +20,12 @@ public record ProfileForm(
                 message = "Enter a link to a LinkedIn profile, like linkedin.com/in/your-name.") String linkedinUrl,
         @Size(max = UserAccount.LINK_MAX, message = "Use at most {max} characters.")
         @Pattern(regexp = "(?i)https://(?:www\\.)?github\\.com/[a-z0-9\\-]+/?(?:[?#]\\S*)?",
-                message = "Enter a link to a GitHub profile, like github.com/your-name.") String githubUrl) {
+                message = "Enter a link to a GitHub profile, like github.com/your-name.") String githubUrl,
+        Boolean firstNamePrivate,
+        Boolean lastNamePrivate,
+        Boolean locationPrivate,
+        Boolean linkedinPrivate,
+        Boolean githubPrivate) {
 
     public ProfileForm {
         firstName = blankToNull(firstName);
@@ -27,11 +33,19 @@ public record ProfileForm(
         location = blankToNull(location);
         linkedinUrl = withHttps(blankToNull(linkedinUrl));
         githubUrl = withHttps(blankToNull(githubUrl));
+        // Boolean, not boolean: Spring can't fill in a boolean when the checkbox wasn't sent
+        firstNamePrivate = Boolean.TRUE.equals(firstNamePrivate);
+        lastNamePrivate = Boolean.TRUE.equals(lastNamePrivate);
+        locationPrivate = Boolean.TRUE.equals(locationPrivate);
+        linkedinPrivate = Boolean.TRUE.equals(linkedinPrivate);
+        githubPrivate = Boolean.TRUE.equals(githubPrivate);
     }
 
     static ProfileForm of(UserAccount account) {
         return new ProfileForm(account.getFirstName(), account.getLastName(), account.getLocation(),
-                account.getLinkedinUrl(), account.getGithubUrl());
+                account.getLinkedinUrl(), account.getGithubUrl(),
+                account.isFirstNamePrivate(), account.isLastNamePrivate(), account.isLocationPrivate(),
+                account.isLinkedinPrivate(), account.isGithubPrivate());
     }
 
     private static String blankToNull(String value) {
