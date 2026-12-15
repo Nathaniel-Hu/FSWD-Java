@@ -267,7 +267,8 @@ class PasswordLinkTests {
     void adminAccountPageExplainsWhereThePasswordIsSet() throws Exception {
         mockMvc.perform(get("/account").with(user("test-admin").roles("ADMIN")))
                 .andExpect(content().string(containsString("ADMIN_PASSWORD")))
-                .andExpect(content().string(not(containsString("action=\"/account"))));
+                .andExpect(content().string(not(containsString("action=\"/account/password-link"))))
+                .andExpect(content().string(not(containsString("action=\"/account/email"))));
         verify(mailSender, never()).send(any(SimpleMailMessage.class));
     }
 }

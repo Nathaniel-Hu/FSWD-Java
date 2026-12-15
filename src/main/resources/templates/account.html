@@ -1,54 +1,160 @@
 <!DOCTYPE html>
-<!-- The logged-in user's own account (see AccountController). -->
+<!--
+    The logged-in user's own account (see AccountController).
+    Heading and intro come from src/main/resources/account.yml; the details come from the database.
+-->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-    <head th:replace="~{fragments/layout :: head('Your account')}"></head>
+    <head th:replace="~{fragments/layout :: head(${page.pageTitle})}"></head>
     <body>
         <header th:replace="~{fragments/layout :: header('account')}"></header>
 
         <main>
-            <h1>Your account</h1>
-
-            <p>You're logged in as <strong th:text="${username}">username</strong>.</p>
-
-            <p th:if="${isAdmin}">
-                This is the admin account. Its password is set with ADMIN_PASSWORD when the site starts,
-                so it can't be changed here.
+            <h1 th:text="${page.heading}">Heading</h1>
+            <p th:each="paragraph : ${page.introParagraphs()}" th:text="${paragraph}">
+                Intro text.
             </p>
 
-            <th:block th:unless="${isAdmin}">
-                <h2>Password</h2>
-                <p role="status" th:if="${param.sent}">
-                    We've sent a link to your email address. Nothing there? Check your spam folder, or wait a minute and try again.
+            <section class="account-section">
+                <h2>Details</h2>
+                <dl class="details-list">
+                    <dt>Username</dt>
+                    <dd th:text="${username}">username</dd>
+                    <th:block th:unless="${isAdmin}">
+                        <dt>Email</dt>
+                        <dd th:text="${email ?: 'None yet'}">you@example.com</dd>
+                    </th:block>
+                </dl>
+                <p th:if="${isAdmin}">
+                    This is the admin account. Its password is set with ADMIN_PASSWORD when the site starts,
+                    so it can't be changed here.
                 </p>
-                <p th:if="${email == null}">Add an email address below to be able to change or reset your password.</p>
-                <form method="post" th:action="@{/account/password-link}" th:if="${email != null}">
-                    <p>To change your password, get a link sent to <strong th:text="${email}">you@example.com</strong>.</p>
-                    <button class="button" type="submit">Email me a link</button>
-                </form>
+            </section>
 
-                <h2 th:text="${email == null ? 'Add an email address' : 'Change your email address'}">Email address</h2>
-                <p role="status" th:if="${param.emailConfirmed}">Your new email address is confirmed.</p>
-                <p role="status" th:if="${pendingEmail != null}">
-                    We've sent a link to <strong th:text="${pendingEmail}">new@example.com</strong>. Open it to confirm the address.
-                    Nothing there? Check your spam folder, or enter the address again below for a new link.
-                </p>
-                <form class="login-form" method="post" th:action="@{/account/email}" th:object="${form}">
-                    <label class="field">
-                        New email
-                        <input name="email" type="email" required maxlength="254" autocomplete="email"
-                               th:value="*{email}" th:attr="aria-invalid=${#fields.hasErrors('email') ? 'true' : null}">
-                        <span class="field-error" th:each="error : ${#fields.errors('email')}" th:text="${error}"></span>
-                    </label>
-                    <label class="field">
-                        Current password
-                        <input name="currentPassword" type="password" required autocomplete="current-password"
-                               th:attr="aria-invalid=${#fields.hasErrors('currentPassword') ? 'true' : null}">
-                        <span class="field-error" th:each="error : ${#fields.errors('currentPassword')}" th:text="${error}"></span>
-                    </label>
+            <section class="account-section">
+                <h2>Profile</h2>
+                <p>Everything here is optional. Tick "Make private" for anything you don't want shown to other people.</p>
+                <p role="status" th:if="${param.profileSaved}">Your profile is saved.</p>
+                <form class="profile-form" method="post" th:action="@{/account/profile}" th:object="${profileForm}">
+                    <div class="form-row">
+                        <div class="profile-field">
+                            <label class="field">
+                                First name
+                                <input name="firstName" type="text" maxlength="50" autocomplete="given-name"
+                                       th:value="*{firstName}" th:attr="aria-invalid=${#fields.hasErrors('firstName') ? 'true' : null}">
+                                <span class="field-error" th:each="error : ${#fields.errors('firstName')}" th:text="${error}"></span>
+                            </label>
+                            <label class="private-toggle">
+                                <input name="firstNamePrivate" type="checkbox" value="true" th:checked="*{firstNamePrivate}" aria-label="Make private: First name">
+                                Make private
+                            </label>
+                        </div>
+                        <div class="profile-field">
+                            <label class="field">
+                                Last name
+                                <input name="lastName" type="text" maxlength="50" autocomplete="family-name"
+                                       th:value="*{lastName}" th:attr="aria-invalid=${#fields.hasErrors('lastName') ? 'true' : null}">
+                                <span class="field-error" th:each="error : ${#fields.errors('lastName')}" th:text="${error}"></span>
+                            </label>
+                            <label class="private-toggle">
+                                <input name="lastNamePrivate" type="checkbox" value="true" th:checked="*{lastNamePrivate}" aria-label="Make private: Last name">
+                                Make private
+                            </label>
+                        </div>
+                    </div>
+                    <!-- Only the checkbox is saved here: a new address has to be confirmed first -->
+                    <div class="profile-field" th:if="${email != null or !isAdmin}">
+                        <label class="field">
+                            <span>Email <span class="optional" th:unless="${isAdmin}"
+                                              th:text="${email == null ? '(add one below)' : '(change it below)'}">(change it below)</span></span>
+                            <input type="email" disabled th:value="${email}">
+                        </label>
+                        <label class="private-toggle">
+                            <input name="emailPrivate" type="checkbox" value="true" th:checked="*{emailPrivate}" aria-label="Make private: Email">
+                            Make private
+                        </label>
+                    </div>
+                    <!-- No email to show a checkbox for, so keep the setting as it is -->
+                    <input type="hidden" name="emailPrivate" th:value="*{emailPrivate}" th:if="${email == null and isAdmin}">
+                    <div class="profile-field">
+                        <label class="field">
+                            Location
+                            <input name="location" type="text" maxlength="100" placeholder="City, Country"
+                                   th:value="*{location}" th:attr="aria-invalid=${#fields.hasErrors('location') ? 'true' : null}">
+                            <span class="field-error" th:each="error : ${#fields.errors('location')}" th:text="${error}"></span>
+                        </label>
+                        <label class="private-toggle">
+                            <input name="locationPrivate" type="checkbox" value="true" th:checked="*{locationPrivate}" aria-label="Make private: Location">
+                            Make private
+                        </label>
+                    </div>
+                    <div class="profile-field">
+                        <label class="field">
+                            LinkedIn
+                            <input name="linkedinUrl" type="text" maxlength="200" inputmode="url" placeholder="linkedin.com/in/your-name"
+                                   th:value="*{linkedinUrl}" th:attr="aria-invalid=${#fields.hasErrors('linkedinUrl') ? 'true' : null}">
+                            <span class="field-error" th:each="error : ${#fields.errors('linkedinUrl')}" th:text="${error}"></span>
+                        </label>
+                        <label class="private-toggle">
+                            <input name="linkedinPrivate" type="checkbox" value="true" th:checked="*{linkedinPrivate}" aria-label="Make private: LinkedIn">
+                            Make private
+                        </label>
+                    </div>
+                    <div class="profile-field">
+                        <label class="field">
+                            GitHub
+                            <input name="githubUrl" type="text" maxlength="200" inputmode="url" placeholder="github.com/your-name"
+                                   th:value="*{githubUrl}" th:attr="aria-invalid=${#fields.hasErrors('githubUrl') ? 'true' : null}">
+                            <span class="field-error" th:each="error : ${#fields.errors('githubUrl')}" th:text="${error}"></span>
+                        </label>
+                        <label class="private-toggle">
+                            <input name="githubPrivate" type="checkbox" value="true" th:checked="*{githubPrivate}" aria-label="Make private: GitHub">
+                            Make private
+                        </label>
+                    </div>
                     <div class="form-actions">
-                        <button class="button" type="submit">Send confirmation link</button>
+                        <button class="button" type="submit">Save profile</button>
                     </div>
                 </form>
+            </section>
+
+            <th:block th:unless="${isAdmin}">
+                <section class="account-section">
+                    <h2>Password</h2>
+                    <p role="status" th:if="${param.sent}">
+                        We've sent a link to your email address. Nothing there? Check your spam folder, or wait a minute and try again.
+                    </p>
+                    <p th:if="${email == null}">Add an email address below to be able to change or reset your password.</p>
+                    <form method="post" th:action="@{/account/password-link}" th:if="${email != null}">
+                        <p>To change your password, get a link sent to <strong th:text="${email}">you@example.com</strong>.</p>
+                        <button class="button" type="submit">Email me a link</button>
+                    </form>
+                </section>
+
+                <section class="account-section">
+                    <h2 th:text="${email == null ? 'Add an email address' : 'Change your email address'}">Email address</h2>
+                    <p role="status" th:if="${param.emailConfirmed}">Your new email address is confirmed.</p>
+                    <p role="status" th:if="${pendingEmail != null}">
+                        We've sent a link to <strong th:text="${pendingEmail}">new@example.com</strong>. Open it to confirm the address.
+                        Nothing there? Check your spam folder, or enter the address again below for a new link.
+                    </p>
+                    <form class="login-form" method="post" th:action="@{/account/email}" th:object="${form}">
+                        <label class="field">
+                            New email
+                            <input name="email" type="email" required maxlength="254" autocomplete="email"
+                                   th:value="*{email}" th:attr="aria-invalid=${#fields.hasErrors('email') ? 'true' : null}">
+                            <span class="field-error" th:each="error : ${#fields.errors('email')}" th:text="${error}"></span>
+                        </label>
+                        <label class="field">
+                            Current password
+                            <input name="currentPassword" type="password" required autocomplete="current-password"
+                                   th:attr="aria-invalid=${#fields.hasErrors('currentPassword') ? 'true' : null}">
+                            <span class="field-error" th:each="error : ${#fields.errors('currentPassword')}" th:text="${error}"></span>
+                        </label>
+                        <div class="form-actions">
+                            <button class="button" type="submit">Send confirmation link</button>
+                        </div>
+                    </form>
+                </section>
             </th:block>
         </main>
 

@@ -13,6 +13,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
@@ -25,6 +26,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,7 +60,13 @@ import com.nathanielhu.fswd.scripture.ScriptureRepository;
         "pages.resume.intro=Resume intro.",
         "pages.scripture.page-title=Scripture Title",
         "pages.scripture.heading=Scripture Heading",
-        "pages.scripture.intro=Scripture intro."
+        "pages.scripture.intro=Scripture intro.",
+        "pages.discover.page-title=Discover Title",
+        "pages.discover.heading=Discover Heading",
+        "pages.discover.intro=Discover intro.",
+        "pages.account.page-title=Account Title",
+        "pages.account.heading=Account Heading",
+        "pages.account.intro=Account intro."
 })
 @AutoConfigureMockMvc
 @Transactional // Scriptures and posts saved by a test are removed afterwards
@@ -108,6 +117,52 @@ class PageControllerTests {
                 .andExpect(content().string(containsString("<title>" + name + " Title</title>")))
                 .andExpect(content().string(containsString("<h1>" + name + " Heading</h1>")))
                 .andExpect(content().string(containsString("<p>" + name + " intro")));
+    }
+
+    @Test
+    void accountPageShowsContentFromItsYmlFileAndIsMarkedInTheNavBar() throws Exception {
+        mockMvc.perform(get("/account").with(user("test-admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<title>Account Title</title>")))
+                .andExpect(content().string(containsString("<h1>Account Heading</h1>")))
+                .andExpect(content().string(containsString("<p>Account intro.</p>")))
+                .andExpect(content().string(containsString("<a href=\"/account\" aria-current=\"page\">My Account</a>")))
+                .andExpect(content().string(containsString("<dd>test-admin</dd>")));
+    }
+
+    @Test
+    void discoverPageShowsContentFromItsYmlFileAndIsMarkedInTheNavBar() throws Exception {
+        mockMvc.perform(get("/discover").with(user("test-admin").roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("<title>Discover Title</title>")))
+                .andExpect(content().string(containsString("<h1>Discover Heading</h1>")))
+                .andExpect(content().string(containsString("<p>Discover intro.</p>")))
+                .andExpect(content().string(containsString("<a href=\"/discover\" aria-current=\"page\">Discover</a>")));
+    }
+
+    @Test
+    void discoverPageNeedsALoginAndOpensAfterIt() throws Exception {
+        // Accept: text/html like a browser, so a missing login redirects instead of returning 401
+        var session = (MockHttpSession) mockMvc.perform(get("/discover").accept(MediaType.TEXT_HTML))
+                .andExpect(redirectedUrl("/login"))
+                .andReturn().getRequest().getSession(false);
+
+        mockMvc.perform(post("/login").session(session).with(csrf())
+                .param("username", "test-admin").param("password", "test-password"))
+                .andExpect(authenticated())
+                .andExpect(redirectedUrlPattern("**/discover*"));
+    }
+
+    @Test
+    void loggingOutFromDiscoverGoesToAPublicPage() throws Exception {
+        mockMvc.perform(post("/logout").with(user("someone").roles("USER")).with(csrf()).param("from", "/discover"))
+                .andExpect(redirectedUrl("/scripture"));
+    }
+
+    @Test
+    void discoverIsBetweenScriptureAndMyAccountInTheNavBar() throws Exception {
+        mockMvc.perform(get("/").with(user("someone").roles("USER")))
+                .andExpect(content().string(stringContainsInOrder(">Scripture</a>", ">Discover</a>", ">My Account</a>")));
     }
 
     @Test
@@ -219,11 +274,14 @@ class PageControllerTests {
         mockMvc.perform(get(path))
                 .andExpect(content().string(containsString("href=\"/login?from=" + path + "\">Log in</a>")))
                 .andExpect(content().string(not(containsString("nav-username"))))
+                .andExpect(content().string(not(containsString("href=\"/discover\""))))
+                .andExpect(content().string(not(containsString("href=\"/account\""))))
                 .andExpect(content().string(not(containsString("action=\"/logout\""))));
 
         // Any logged-in user, not just the admin
         mockMvc.perform(get(path).with(user("some<one>").roles("USER")))
-                .andExpect(content().string(containsString(">some&lt;one&gt;</a>")))
+                .andExpect(content().string(containsString(">some&lt;one&gt;</span>")))
+                .andExpect(content().string(containsString("<a href=\"/account\">My Account</a>")))
                 .andExpect(content().string(containsString("action=\"/logout\"")))
                 .andExpect(content().string(containsString("name=\"_csrf\"")))
                 .andExpect(content().string(containsString("<input type=\"hidden\" name=\"from\" value=\"" + path + "\">")))

@@ -22,6 +22,9 @@ import org.hibernate.annotations.ColumnDefault;
 public class UserAccount {
 
     static final int EMAIL_MAX = 254; // The longest address email allows
+    static final int NAME_MAX = 50;
+    static final int LOCATION_MAX = 100;
+    static final int LINK_MAX = 200;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -68,6 +71,50 @@ public class UserAccount {
     private String passwordTokenHash;
 
     private Instant passwordTokenExpiresAt;
+
+    // The optional profile, filled in on the account page. Null when left empty.
+    @Column(length = NAME_MAX)
+    private String firstName;
+
+    @Column(length = NAME_MAX)
+    private String lastName;
+
+    @Column(length = LOCATION_MAX)
+    private String location;
+
+    @Column(length = LINK_MAX)
+    private String linkedinUrl;
+
+    @Column(length = LINK_MAX)
+    private String githubUrl;
+
+    // Which profile fields the user doesn't want shown to others. PublicProfile
+    // leaves these out. The default is for accounts from before these columns existed.
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean firstNamePrivate;
+
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean lastNamePrivate;
+
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean locationPrivate;
+
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean linkedinPrivate;
+
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean githubPrivate;
+
+    // Private unless the user chooses otherwise (the others aren't): everyone has to give an email
+    // to sign up, so having one doesn't mean they want it shown.
+    @Column(nullable = false)
+    @ColumnDefault("true")
+    private boolean emailPrivate = true;
 
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -140,6 +187,21 @@ public class UserAccount {
         this.passwordTokenExpiresAt = expiresAt;
     }
 
+    /** Replaces the whole profile: fields that are null in the form are cleared. */
+    void setProfile(ProfileForm profile) {
+        firstName = profile.firstName();
+        lastName = profile.lastName();
+        location = profile.location();
+        linkedinUrl = profile.linkedinUrl();
+        githubUrl = profile.githubUrl();
+        firstNamePrivate = profile.firstNamePrivate();
+        lastNamePrivate = profile.lastNamePrivate();
+        locationPrivate = profile.locationPrivate();
+        linkedinPrivate = profile.linkedinPrivate();
+        githubPrivate = profile.githubPrivate();
+        emailPrivate = profile.emailPrivate();
+    }
+
     void makeRegularUser() {
         role = Role.USER;
     }
@@ -178,6 +240,50 @@ public class UserAccount {
 
     public Role getRole() {
         return role;
+    }
+
+    public String getFirstName() {
+        return firstName;
+    }
+
+    public String getLastName() {
+        return lastName;
+    }
+
+    public String getLocation() {
+        return location;
+    }
+
+    public String getLinkedinUrl() {
+        return linkedinUrl;
+    }
+
+    public String getGithubUrl() {
+        return githubUrl;
+    }
+
+    public boolean isFirstNamePrivate() {
+        return firstNamePrivate;
+    }
+
+    public boolean isLastNamePrivate() {
+        return lastNamePrivate;
+    }
+
+    public boolean isLocationPrivate() {
+        return locationPrivate;
+    }
+
+    public boolean isLinkedinPrivate() {
+        return linkedinPrivate;
+    }
+
+    public boolean isGithubPrivate() {
+        return githubPrivate;
+    }
+
+    public boolean isEmailPrivate() {
+        return emailPrivate;
     }
 
     public Instant getCreatedAt() {

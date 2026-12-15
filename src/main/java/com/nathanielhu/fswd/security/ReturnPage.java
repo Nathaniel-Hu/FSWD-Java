@@ -17,7 +17,8 @@ import com.nathanielhu.fswd.user.ConfirmEmailController;
  * Sends the user back to the page they logged in or out from. The nav bar passes the current page
  * in the {@code from} parameter, e.g. {@code /login?from=/blog}; without one it's the Scripture page.
  *
- * <p>Only the paths listed here are accepted, so add new pages to the list. Redirecting to whatever the parameter says would
+ * <p>Only the paths listed here are accepted, so add new public pages to the list (not ones that
+ * need a login: logging out there would lead straight to the login page). Redirecting to whatever the parameter says would
  * let a link like {@code /login?from=https://evil.example} send the user to another site.
  */
 final class ReturnPage {

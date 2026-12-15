@@ -2,7 +2,7 @@
 <!--
     Shared page pieces, pulled into each page with th:replace:
       head(title)          - <head> with the theme script, stylesheet and page title
-      header(activePage)   - sticky nav bar; activePage highlights the matching link.
+      header(activePage)   - sticky nav bar; activePage highlights the matching link. "Discover" and "My Account" need a login.
                              Also shows "Log in", or the username and "Log out" (see LoginModelAdvice)
       footer               - "Contact Me" section, filled in from profile.yml
 -->
@@ -33,14 +33,15 @@
                     <li><a th:href="@{/blog}" th:aria-current="${activePage == 'blog'} ? 'page'">Blog</a></li>
                     <li><a th:href="@{/resume}" th:aria-current="${activePage == 'resume'} ? 'page'">Resume</a></li>
                     <li><a th:href="@{/scripture}" th:aria-current="${activePage == 'scripture'} ? 'page'">Scripture</a></li>
+                    <li th:if="${username != null}"><a th:href="@{/discover}" th:aria-current="${activePage == 'discover'} ? 'page'">Discover</a></li>
+                    <li th:if="${username != null}"><a th:href="@{/account}" th:aria-current="${activePage == 'account'} ? 'page'">My Account</a></li>
                 </ul>
                 <!-- "from" is the page to come back to after logging in or out (see ReturnPage) -->
                 <div class="nav-actions" th:with="from=${activePage == 'home' ? '/' : '/' + activePage}">
                     <a class="nav-button" th:if="${username == null and activePage != 'login' and activePage != 'signup'}"
                        th:href="@{/login(from=${from})}">Log in</a>
                     <th:block th:if="${username != null}">
-                        <a class="nav-username" th:href="@{/account}" th:aria-current="${activePage == 'account'} ? 'page'"
-                           th:title="|Your account (logged in as ${username})|" th:text="${username}">username</a>
+                        <span class="nav-username" th:title="|Logged in as ${username}|" th:text="${username}">username</span>
                         <form method="post" th:action="@{/logout}">
                             <input type="hidden" name="from" th:value="${from}">
                             <button class="nav-button" type="submit">Log out</button>

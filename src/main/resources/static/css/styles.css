@@ -271,11 +271,132 @@ main {
     cursor: pointer;
 }
 
-/* ---------- Forms (admin forms, comments, login and sign-up pages) ---------- */
+/* ---------- Details list (Discover and My Account pages) ---------- */
+
+/* Labels in the first column, values in the second */
+.details-list {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.4rem 1.5rem;
+    margin: 0;
+}
+
+.details-list dt {
+    color: var(--color-text-muted);
+}
+
+/* Long usernames and emails wrap instead of making the page scroll sideways */
+.details-list dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+/* ---------- Discover page ---------- */
+
+/* Has the page's background, so the list doesn't show around the card while scrolling under it */
+.my-profile {
+    padding: 1rem 0;
+    background-color: var(--color-bg);
+    transition: background-color 0.2s ease;
+}
+
+/* Only where enough of the screen is left for the list. --header-height comes from js/discover.js. */
+@media (min-width: 700px) and (min-height: 500px), (min-height: 750px) {
+    .my-profile {
+        position: sticky;
+        top: var(--header-height, 3.7rem);
+        z-index: 1;
+    }
+
+    /* Keeps links clear of the card when the page scrolls to them, e.g. with the Tab key */
+    .profile-list a {
+        scroll-margin-top: 25rem;
+    }
+}
+
+.profile-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.profiles-empty {
+    color: var(--color-text-muted);
+}
+
+.profile-card {
+    padding: 1.25rem 1.5rem;
+    background-color: var(--color-footer-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+}
+
+.profile-card h2 {
+    margin: 0 0 0.75rem;
+}
+
+.profile-card-note {
+    margin: 1rem 0 0;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+}
+
+/* ---------- My Account page ---------- */
+
+.account-section {
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--color-border);
+}
+
+.account-section h2 {
+    margin: 0 0 0.75rem;
+}
+
+/* A profile field with its "Make private" checkbox on the right */
+.profile-field {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+}
+
+.profile-field .field {
+    flex: 1;
+    min-width: 0;
+}
+
+/* First and last name share a line, wrapping on narrow screens */
+.form-row .profile-field {
+    flex: 1 1 18rem;
+}
+
+/* The top margin skips the field's label, so the checkbox lines up with the input */
+.private-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    height: 2.6rem;
+    margin-top: 1.75rem;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.private-toggle input {
+    margin: 0;
+    accent-color: var(--color-link);
+}
+
+/* ---------- Forms (admin forms, comments, profile, login and sign-up pages) ---------- */
 
 .scripture-form,
 .blog-form,
 .comment-form,
+.profile-form,
 .login-form {
     display: flex;
     flex-direction: column;
@@ -323,6 +444,12 @@ main {
 
 .field textarea {
     resize: vertical;
+}
+
+.field input:disabled {
+    color: var(--color-text-muted);
+    background-color: var(--color-footer-bg);
+    cursor: not-allowed;
 }
 
 .field input:focus,

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!--
+    Heading and intro come from src/main/resources/discover.yml; the profiles come from the database.
+    They're PublicProfiles, so fields marked "Make private" are already left out.
+-->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{fragments/layout :: head(${page.pageTitle})}"></head>
+    <body>
+        <header th:replace="~{fragments/layout :: header('discover')}"></header>
+
+        <main>
+            <h1 th:text="${page.heading}">Heading</h1>
+            <p th:each="paragraph : ${page.introParagraphs()}" th:text="${paragraph}">
+                Intro text.
+            </p>
+
+            <!-- Stays in view while the list below scrolls; js/discover.js measures the nav bar for it -->
+            <div class="my-profile">
+                <section class="profile-card">
+                    <h2>My Profile</h2>
+                    <dl th:replace="~{fragments/profile-details :: details(${myProfile})}"></dl>
+                    <p class="profile-card-note">
+                        Empty and private fields aren't shown. You can change them on <a th:href="@{/account}">My Account</a>.
+                    </p>
+                </section>
+            </div>
+
+            <section>
+                <h2>Other People</h2>
+                <ul class="profile-list" th:unless="${otherProfiles.isEmpty()}">
+                    <li class="profile-card" th:each="other : ${otherProfiles}">
+                        <dl th:replace="~{fragments/profile-details :: details(${other})}"></dl>
+                    </li>
+                </ul>
+                <p class="profiles-empty" th:if="${otherProfiles.isEmpty()}">Nobody else is sharing their profile yet.</p>
+            </section>
+        </main>
+
+        <footer th:replace="~{fragments/layout :: footer}"></footer>
+
+        <script th:src="@{/js/discover.js}" src="../static/js/discover.js"></script>
+    </body>
+</html>
