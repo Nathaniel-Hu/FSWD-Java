@@ -8,13 +8,14 @@ import java.util.stream.Stream;
  * "Make private" are null. Pages that show profiles should use this instead of UserAccount, so
  * private fields never reach them.
  */
-public record PublicProfile(String username, String firstName, String lastName, String location,
-        String linkedinUrl, String githubUrl) {
+public record PublicProfile(String username, String firstName, String lastName, String email,
+        String location, String linkedinUrl, String githubUrl) {
 
     static PublicProfile of(UserAccount account) {
         return new PublicProfile(account.getUsername(),
                 account.isFirstNamePrivate() ? null : account.getFirstName(),
                 account.isLastNamePrivate() ? null : account.getLastName(),
+                account.isEmailPrivate() ? null : account.getEmail(),
                 account.isLocationPrivate() ? null : account.getLocation(),
                 account.isLinkedinPrivate() ? null : account.getLinkedinUrl(),
                 account.isGithubPrivate() ? null : account.getGithubUrl());
@@ -30,6 +31,6 @@ public record PublicProfile(String username, String firstName, String lastName, 
 
     /** Whether there's anything to show besides the username. */
     boolean hasDetails() {
-        return name() != null || location != null || linkedinUrl != null || githubUrl != null;
+        return name() != null || email != null || location != null || linkedinUrl != null || githubUrl != null;
     }
 }

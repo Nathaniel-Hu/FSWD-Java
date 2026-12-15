@@ -37,8 +37,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional // Accounts created by a test are removed afterwards
 class ProfileTests {
 
+    // A new account: only the email is private
+    private static final ProfileForm NEW = new ProfileForm(null, null, null, null, null,
+            false, false, false, false, false, true);
+
+    // After saving the form with nothing filled in or ticked
     private static final ProfileForm EMPTY = new ProfileForm(null, null, null, null, null,
-            false, false, false, false, false);
+            false, false, false, false, false, false);
 
     @Autowired
     private MockMvc mockMvc;
@@ -77,8 +82,8 @@ class ProfileTests {
 
         assertThat(savedProfile("alice")).isEqualTo(new ProfileForm("Alice", "O'Neil", "Toronto, Canada",
                 "https://www.linkedin.com/in/alice", "https://github.com/alice",
-                false, false, false, false, false));
-        assertThat(savedProfile("bob")).isEqualTo(EMPTY);
+                false, false, false, false, false, false));
+        assertThat(savedProfile("bob")).isEqualTo(NEW);
         mockMvc.perform(get("/account").with(user("alice")))
                 .andExpect(content().string(containsString("value=\"Alice\"")))
                 .andExpect(content().string(containsString("value=\"Toronto, Canada\"")))
@@ -94,7 +99,7 @@ class ProfileTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "firstNamePrivate", "lastNamePrivate", "locationPrivate", "linkedinPrivate", "githubPrivate" })
+    @ValueSource(strings = { "firstNamePrivate", "lastNamePrivate", "locationPrivate", "linkedinPrivate", "githubPrivate", "emailPrivate" })
     void eachFieldCanBeMadePrivateAndBackOnItsOwn(String checkbox) throws Exception {
         mockMvc.perform(post("/account/profile").with(user("alice")).with(csrf()).param(checkbox, "true"))
                 .andExpect(redirectedUrl("/account?profileSaved"));
@@ -103,7 +108,7 @@ class ProfileTests {
         assertThat(savedProfile("alice")).isEqualTo(new ProfileForm(null, null, null, null, null,
                 checkbox.equals("firstNamePrivate"), checkbox.equals("lastNamePrivate"),
                 checkbox.equals("locationPrivate"), checkbox.equals("linkedinPrivate"),
-                checkbox.equals("githubPrivate")));
+                checkbox.equals("githubPrivate"), checkbox.equals("emailPrivate")));
         mockMvc.perform(get("/account").with(user("alice")))
                 .andExpect(content().string(matchesPattern(
                         "(?s).*name=\"" + checkbox + "\"[^>]* checked=\"checked\".*")));
@@ -164,7 +169,7 @@ class ProfileTests {
                 .andExpect(content().string(containsString("value=\"" + link + "\"")))
                 .andExpect(content().string(containsString("Enter a link to a ")));
 
-        assertThat(savedProfile("alice")).isEqualTo(EMPTY);
+        assertThat(savedProfile("alice")).isEqualTo(NEW);
     }
 
     @Test
@@ -276,6 +281,74 @@ class ProfileTests {
                 .andExpect(content().string(not(containsString("<dd>alice</dd>"))))
                 .andExpect(content().string(not(containsString("<dd>test-admin</dd>"))))
                 .andExpect(content().string(containsString("Nobody else is sharing their profile yet.")));
+    }
+
+    // ---------- Showing the email ----------
+
+    private void giveEmail(String username, String email) {
+        UserAccount account = repository.findByUsername(username).orElseThrow();
+        account.setPendingEmail(email);
+        account.confirmPendingEmail();
+        repository.saveAndFlush(account);
+    }
+
+    @Test
+    void emailsArePrivateUntilTheUserChoosesToShowThem() throws Exception {
+        giveEmail("alice", "alice@example.com");
+
+        mockMvc.perform(get("/account").with(user("alice")))
+                .andExpect(content().string(matchesPattern("(?s).*name=\"emailPrivate\"[^>]* checked=\"checked\".*")));
+        for (String viewer : List.of("alice", "bob")) {
+            mockMvc.perform(get("/discover").with(user(viewer)))
+                    .andExpect(content().string(not(containsString("alice@example.com"))));
+        }
+        // Having only a private email isn't a reason to be listed
+        mockMvc.perform(get("/discover").with(user("bob")))
+                .andExpect(content().string(not(containsString("<dd>alice</dd>"))));
+    }
+
+    @Test
+    void anEmailThatIsNotPrivateIsShownToOthers() throws Exception {
+        giveEmail("alice", "a?b=c@example.com");
+        save("alice", "", "", "", "", ""); // Without the emailPrivate checkbox ticked
+
+        for (String viewer : List.of("alice", "bob")) {
+            mockMvc.perform(get("/discover").with(user(viewer)))
+                    .andExpect(content().string(containsString("<dd>alice</dd>")))
+                    .andExpect(content().string(containsString(">a?b=c@example.com</a>")))
+                    // Escaped, so the address can't add things like a subject to the link
+                    .andExpect(content().string(containsString("href=\"mailto:a%3Fb=c@example.com\"")));
+        }
+    }
+
+    @Test
+    void anUnconfirmedEmailIsNeverShown() throws Exception {
+        giveEmail("alice", "alice@example.com");
+        save("alice", "", "", "", "", "");
+        UserAccount alice = repository.findByUsername("alice").orElseThrow();
+        alice.setPendingEmail("unconfirmed@example.com");
+        repository.saveAndFlush(alice);
+
+        mockMvc.perform(get("/discover").with(user("bob")))
+                .andExpect(content().string(containsString("alice@example.com")))
+                .andExpect(content().string(not(containsString("unconfirmed@example.com"))));
+    }
+
+    @Test
+    void theProfileFormCannotChangeTheEmailItself() throws Exception {
+        giveEmail("alice", "alice@example.com");
+
+        mockMvc.perform(post("/account/profile").with(user("alice")).with(csrf()).param("email", "other@example.com"))
+                .andExpect(redirectedUrl("/account?profileSaved"));
+
+        assertThat(repository.findByUsername("alice").orElseThrow().getEmail()).isEqualTo("alice@example.com");
+    }
+
+    @Test
+    void anAdminWithoutAnEmailKeepsTheSetting() throws Exception {
+        mockMvc.perform(get("/account").with(user("test-admin").roles("ADMIN")))
+                .andExpect(content().string(containsString("<input type=\"hidden\" name=\"emailPrivate\" value=\"true\">")))
+                .andExpect(content().string(not(containsString("Make private: Email"))));
     }
 
     @Test

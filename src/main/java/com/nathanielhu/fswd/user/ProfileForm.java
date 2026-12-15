@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 /**
  * The account page's form for the user's optional profile. Fields left empty become null, which
  * the checks below accept. Each field has a "Make private" checkbox; browsers only send the ticked
- * ones, so a missing one means not private.
+ * ones, so a missing one means not private. The email has a checkbox here too, but is changed with EmailForm.
  *
  * <p>The links must go to a LinkedIn or GitHub profile. That also keeps out harmful ones like
  * {@code javascript:...}, so they're safe to show as links.
@@ -25,7 +25,8 @@ public record ProfileForm(
         Boolean lastNamePrivate,
         Boolean locationPrivate,
         Boolean linkedinPrivate,
-        Boolean githubPrivate) {
+        Boolean githubPrivate,
+        Boolean emailPrivate) {
 
     public ProfileForm {
         firstName = blankToNull(firstName);
@@ -39,13 +40,14 @@ public record ProfileForm(
         locationPrivate = Boolean.TRUE.equals(locationPrivate);
         linkedinPrivate = Boolean.TRUE.equals(linkedinPrivate);
         githubPrivate = Boolean.TRUE.equals(githubPrivate);
+        emailPrivate = Boolean.TRUE.equals(emailPrivate);
     }
 
     static ProfileForm of(UserAccount account) {
         return new ProfileForm(account.getFirstName(), account.getLastName(), account.getLocation(),
                 account.getLinkedinUrl(), account.getGithubUrl(),
                 account.isFirstNamePrivate(), account.isLastNamePrivate(), account.isLocationPrivate(),
-                account.isLinkedinPrivate(), account.isGithubPrivate());
+                account.isLinkedinPrivate(), account.isGithubPrivate(), account.isEmailPrivate());
     }
 
     private static String blankToNull(String value) {

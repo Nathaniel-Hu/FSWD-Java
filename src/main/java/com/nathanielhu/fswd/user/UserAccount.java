@@ -110,6 +110,12 @@ public class UserAccount {
     @ColumnDefault("false")
     private boolean githubPrivate;
 
+    // Private unless the user chooses otherwise (the others aren't): everyone has to give an email
+    // to sign up, so having one doesn't mean they want it shown.
+    @Column(nullable = false)
+    @ColumnDefault("true")
+    private boolean emailPrivate = true;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -193,6 +199,7 @@ public class UserAccount {
         locationPrivate = profile.locationPrivate();
         linkedinPrivate = profile.linkedinPrivate();
         githubPrivate = profile.githubPrivate();
+        emailPrivate = profile.emailPrivate();
     }
 
     void makeRegularUser() {
@@ -273,6 +280,10 @@ public class UserAccount {
 
     public boolean isGithubPrivate() {
         return githubPrivate;
+    }
+
+    public boolean isEmailPrivate() {
+        return emailPrivate;
     }
 
     public Instant getCreatedAt() {

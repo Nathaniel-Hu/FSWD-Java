@@ -446,6 +446,12 @@ main {
     resize: vertical;
 }
 
+.field input:disabled {
+    color: var(--color-text-muted);
+    background-color: var(--color-footer-bg);
+    cursor: not-allowed;
+}
+
 .field input:focus,
 .field textarea:focus {
     outline: 2px solid var(--color-link);

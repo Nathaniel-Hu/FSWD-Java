@@ -9,6 +9,10 @@
                 <dt>Name</dt>
                 <dd th:text="${person.name()}">First Last</dd>
             </th:block>
+            <th:block th:if="${person.email != null}">
+                <dt>Email</dt>
+                <dd><a th:href="|mailto:${#uris.escapePathSegment(person.email)}|" th:text="${person.email}">you@example.com</a></dd>
+            </th:block>
             <th:block th:if="${person.location != null}">
                 <dt>Location</dt>
                 <dd th:text="${person.location}">City, Country</dd>
