@@ -1,15 +1,22 @@
 package com.nathanielhu.fswd.user;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Locale;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.PrePersist;
 
 import org.hibernate.annotations.ColumnDefault;
@@ -25,6 +32,8 @@ public class UserAccount {
     static final int NAME_MAX = 50;
     static final int LOCATION_MAX = 100;
     static final int LINK_MAX = 200;
+    static final int TAG_MAX = 30;
+    static final int TAGS_MAX = 20; // How many tags one user can have
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -116,6 +125,15 @@ public class UserAccount {
     @ColumnDefault("true")
     private boolean emailPrivate = true;
 
+    // Short labels the user adds about themselves, like skills or interests, in the order they were
+    // added. They're in their own table (one row per tag), which is only read when they're needed,
+    // so read them inside a transaction (see UserAccountService.tags). No two differ only in case.
+    @ElementCollection
+    @CollectionTable(name = "user_account_tag", joinColumns = @JoinColumn(name = "user_account_id"))
+    @OrderColumn(name = "position")
+    @Column(name = "tag", nullable = false, length = TAG_MAX)
+    private List<String> tags = new ArrayList<>();
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -206,6 +224,35 @@ public class UserAccount {
         role = Role.USER;
     }
 
+    /** Whether the user has this tag, ignoring case. */
+    boolean hasTag(String tag) {
+        return indexOfTag(tag) >= 0;
+    }
+
+    /** Adds a tag at the end. UserAccountService checks it isn't there already. */
+    void addTag(String tag) {
+        tags.add(tag);
+    }
+
+    /** Changes a tag the user has (found ignoring case), keeping its place in the list. */
+    void replaceTag(String oldTag, String newTag) {
+        tags.set(indexOfTag(oldTag), newTag);
+    }
+
+    /** Removes a tag the user has (found ignoring case). */
+    void removeTag(String tag) {
+        tags.remove(indexOfTag(tag));
+    }
+
+    private int indexOfTag(String tag) {
+        for (int i = 0; i < tags.size(); i++) {
+            if (tags.get(i).equalsIgnoreCase(tag)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     public Long getId() {
         return id;
     }
@@ -284,6 +331,11 @@ public class UserAccount {
 
     public boolean isEmailPrivate() {
         return emailPrivate;
+    }
+
+    /** The user's tags, in order. Can't be changed through this list: use addTag and the others. */
+    public List<String> getTags() {
+        return Collections.unmodifiableList(tags);
     }
 
     public Instant getCreatedAt() {

@@ -117,6 +117,55 @@
                 </form>
             </section>
 
+            <!--
+                Each tag is its own small form: Save sends the changed text, Delete sends the form
+                to /account/tags/delete instead. oldTag says which tag it was.
+                After a mistake, tagMistake has what was typed and why, for the form it came from.
+            -->
+            <section class="account-section" id="tags">
+                <h2>Tags</h2>
+                <p>
+                    Add up to <span th:text="${tagsMax}">20</span> tags about yourself, like your skills or interests.
+                    A tag can be more than one word.
+                </p>
+                <p role="status" th:if="${param.tagAdded}">Your tag is added.</p>
+                <p role="status" th:if="${param.tagSaved}">Your tag is saved.</p>
+                <p role="status" th:if="${param.tagDeleted}">Your tag is deleted.</p>
+                <p class="tags-empty" th:if="${#lists.isEmpty(tags)}">No tags yet.</p>
+                <ul class="tag-list" th:unless="${#lists.isEmpty(tags)}">
+                    <li th:each="tag : ${tags}"
+                        th:with="mistake=${tagMistake != null and tagMistake.oldTag() == tag ? tagMistake : null}">
+                        <form class="tag-form" method="post" th:action="@{/account/tags/edit}">
+                            <input type="hidden" name="oldTag" th:value="${tag}">
+                            <label class="field">
+                                <span class="visually-hidden" th:text="|Tag: ${tag}|">Tag</span>
+                                <input name="tag" type="text" required th:maxlength="${tagMax}"
+                                       th:value="${mistake != null ? mistake.tag() : tag}"
+                                       th:attr="aria-invalid=${mistake != null ? 'true' : null}">
+                                <span class="field-error" th:if="${mistake != null}" th:text="${mistake.message()}"></span>
+                            </label>
+                            <button class="button" type="submit" th:attr="aria-label=|Save tag: ${tag}|">Save</button>
+                            <!-- formnovalidate: deleting works even after the text was cleared -->
+                            <button class="button button-danger" type="submit" formnovalidate
+                                    th:formaction="@{/account/tags/delete}" th:attr="aria-label=|Delete tag: ${tag}|">Delete</button>
+                        </form>
+                    </li>
+                </ul>
+                <p th:if="${#lists.size(tags) >= tagsMax}">You have the most tags you can. Delete one to add another.</p>
+                <form class="tag-form" method="post" th:action="@{/account/tags}"
+                      th:if="${#lists.size(tags) < tagsMax}"
+                      th:with="mistake=${tagMistake != null and tagMistake.oldTag() == null ? tagMistake : null}">
+                    <label class="field">
+                        <span class="visually-hidden">New tag</span>
+                        <input name="tag" type="text" required th:maxlength="${tagMax}" placeholder="New tag, like Spring Boot"
+                               th:value="${mistake != null ? mistake.tag() : null}"
+                               th:attr="aria-invalid=${mistake != null ? 'true' : null}">
+                        <span class="field-error" th:if="${mistake != null}" th:text="${mistake.message()}"></span>
+                    </label>
+                    <button class="button" type="submit">Add tag</button>
+                </form>
+            </section>
+
             <th:block th:unless="${isAdmin}">
                 <section class="account-section">
                     <h2>Password</h2>
