@@ -1,0 +1,54 @@
+name: PR Labeler
+
+# Adds labels to a new pull request based on keywords in its title.
+# To add a keyword, add a rule to the list in the script below.
+
+on:
+    # pull_request_target runs this workflow as it is on main, with permission to add labels,
+    # even for pull requests from forks. That's safe here because it never checks out or runs
+    # the pull request's code: it only reads the title.
+    pull_request_target:
+        types: [opened, edited]   # edited: e.g. the title is changed (labels are only added, never removed)
+
+permissions:
+    pull-requests: write
+
+jobs:
+    label:
+        runs-on: ubuntu-latest
+        steps:
+            - name: Add labels from title keywords
+              uses: actions/github-script@v7
+              with:
+                  script: |
+                      // Each keyword matches as a whole word, in any case:
+                      // "Setup" and "setup:" match, but "setups" and "upsetup" don't.
+                      // Keywords joined with + all count, so "feat+test:" adds both labels.
+                      const rules = [
+                          // feat or feature
+                          { label: 'feature', pattern: /\bfeat(ure)?\b/i },
+                          { label: 'setup', pattern: /\bsetup\b/i },
+                          // bug-fix or bugfix
+                          { label: 'bug fix', pattern: /\bbug-?fix\b/i },
+                          { label: 'development', pattern: /\bdev\b/i },
+                          { label: 'test', pattern: /\btest\b/i },
+                          // doc, docs or documentation (but not e.g. "docker")
+                          { label: 'documentation', pattern: /\bdoc(s|umentation)?\b/i },
+                      ];
+
+                      // The title is read from the event data, never pasted into the script,
+                      // so a title can't inject code into this step.
+                      const pr = context.payload.pull_request;
+                      const labels = rules.filter(rule => rule.pattern.test(pr.title)).map(rule => rule.label);
+
+                      if (labels.length === 0) {
+                          core.info(`No keywords found in title: ${pr.title}`);
+                          return;
+                      }
+                      await github.rest.issues.addLabels({
+                          owner: context.repo.owner,
+                          repo: context.repo.repo,
+                          issue_number: pr.number,
+                          labels,
+                      });
+                      core.info(`Added labels: ${labels.join(', ')}`);
