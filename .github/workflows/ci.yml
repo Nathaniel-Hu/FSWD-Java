@@ -1,0 +1,35 @@
+name: CI
+
+on:
+    pull_request:            # every PR, whatever its target branch
+    push:
+        branches: [main]     # also check main after a merge
+
+permissions:
+    contents: read
+
+concurrency:                 # a new push to a PR cancels the older run
+    group: ci-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    test:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: actions/setup-java@v4
+              with:
+                  distribution: temurin
+                  java-version: '21'
+                  cache: maven   # reuses downloaded dependencies between runs
+
+            - name: Run tests
+              run: ./mvnw -B verify
+
+            - name: Upload test reports on failure
+              if: failure()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: surefire-reports
+                  path: target/surefire-reports/
