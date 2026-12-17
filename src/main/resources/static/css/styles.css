@@ -391,6 +391,33 @@ main {
     accent-color: var(--color-link);
 }
 
+/* Tags: one per line, each with its Save and Delete buttons on the right */
+.tag-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin: 0 0 0.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+/* The buttons sit next to the input (not its error), wrapping below it on narrow screens */
+.tag-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.5rem;
+    max-width: 36rem;
+}
+
+.tag-form .field {
+    flex: 1 1 14rem;
+}
+
+.tags-empty {
+    color: var(--color-text-muted);
+}
+
 /* ---------- Forms (admin forms, comments, profile, login and sign-up pages) ---------- */
 
 .scripture-form,

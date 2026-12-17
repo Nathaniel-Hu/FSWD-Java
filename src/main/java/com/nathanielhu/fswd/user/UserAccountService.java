@@ -109,6 +109,51 @@ public class UserAccountService implements UserDetailsService {
         find(username).setProfile(profile); // Saved when the transaction ends
     }
 
+    /** The user's tags, in order, read while the database connection is still open. */
+    @Transactional(readOnly = true)
+    List<String> tags(String username) {
+        return List.copyOf(find(username).getTags());
+    }
+
+    // NOT_FOUND: the tag to change was changed or deleted in the meantime, e.g. in another tab
+    enum TagResult { SAVED, DUPLICATE, TOO_MANY, NOT_FOUND }
+
+    @Transactional
+    TagResult addTag(String username, String tag) {
+        UserAccount account = find(username);
+        if (account.hasTag(tag)) {
+            return TagResult.DUPLICATE;
+        }
+        if (account.getTags().size() >= UserAccount.TAGS_MAX) {
+            return TagResult.TOO_MANY;
+        }
+        account.addTag(tag);
+        return TagResult.SAVED;
+    }
+
+    /** Changes one of the user's tags. Changing only its case (java to Java) is allowed. */
+    @Transactional
+    TagResult replaceTag(String username, String oldTag, String newTag) {
+        UserAccount account = find(username);
+        if (!account.hasTag(oldTag)) {
+            return TagResult.NOT_FOUND;
+        }
+        if (!newTag.equalsIgnoreCase(oldTag) && account.hasTag(newTag)) {
+            return TagResult.DUPLICATE;
+        }
+        account.replaceTag(oldTag, newTag);
+        return TagResult.SAVED;
+    }
+
+    /** Deletes one of the user's tags. A tag that's already gone is left at that. */
+    @Transactional
+    void removeTag(String username, String tag) {
+        UserAccount account = find(username);
+        if (account.hasTag(tag)) {
+            account.removeTag(tag);
+        }
+    }
+
     enum EmailChangeResult { CONFIRMATION_NEEDED, WRONG_PASSWORD, EMAIL_TAKEN, TOO_SOON }
 
     /** Starts adding or changing a user's email; it takes effect when the new address is confirmed. */

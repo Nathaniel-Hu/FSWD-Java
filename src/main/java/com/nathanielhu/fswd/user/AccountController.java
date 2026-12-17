@@ -11,15 +11,17 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 
 import com.nathanielhu.fswd.content.PagesProperties;
 import com.nathanielhu.fswd.limits.AttemptLimits;
 import com.nathanielhu.fswd.user.UserAccountService.EmailChangeResult;
+import com.nathanielhu.fswd.user.UserAccountService.TagResult;
 
 /**
  * The logged-in user's My Account page (SecurityConfig requires a login for it): fill in the
- * optional profile, add or change the email address, and get an emailed link for changing the
- * password. The heading and intro come from account.yml.
+ * optional profile, add, change and delete tags, add or change the email address, and get an
+ * emailed link for changing the password. The heading and intro come from account.yml.
  */
 @Controller
 public class AccountController {
@@ -55,6 +57,59 @@ public class AccountController {
         }
         accounts.updateProfile(user.getName(), form);
         return "redirect:/account?profileSaved";
+    }
+
+    @PostMapping("/account/tags")
+    public String addTag(@Valid TagForm form, BindingResult errors, Model model, Principal user) {
+        if (errors.hasErrors()) {
+            return showTagMistake(model, user, null, form.tag(), firstError(errors));
+        }
+        TagResult result = accounts.addTag(user.getName(), form.tag());
+        return afterTagChange(result, "tagAdded", model, user, null, form.tag());
+    }
+
+    // Each tag on the page is its own form, with the tag as it was in oldTag
+    @PostMapping("/account/tags/edit")
+    public String editTag(@RequestParam String oldTag, @Valid TagForm form, BindingResult errors,
+            Model model, Principal user) {
+        if (errors.hasErrors()) {
+            return showTagMistake(model, user, oldTag, form.tag(), firstError(errors));
+        }
+        TagResult result = accounts.replaceTag(user.getName(), oldTag, form.tag());
+        return afterTagChange(result, "tagSaved", model, user, oldTag, form.tag());
+    }
+
+    @PostMapping("/account/tags/delete")
+    public String deleteTag(@RequestParam String oldTag, Principal user) {
+        accounts.removeTag(user.getName(), oldTag);
+        return "redirect:/account?tagDeleted#tags";
+    }
+
+    private String afterTagChange(TagResult result, String doneParameter, Model model, Principal user,
+            String oldTag, String tag) {
+        return switch (result) {
+            case SAVED -> "redirect:/account?" + doneParameter + "#tags";
+            case DUPLICATE -> showTagMistake(model, user, oldTag, tag, "You already have that tag.");
+            // Only from a page shown before the tags changed, e.g. in another tab. Show them as they
+            // are now: with the most tags, the page says so in place of the form for adding one.
+            case TOO_MANY, NOT_FOUND -> "redirect:/account#tags";
+        };
+    }
+
+    /**
+     * A tag that couldn't be saved, shown again with what was typed and why. oldTag says which
+     * tag's form it came from, or is null for the form that adds one.
+     */
+    record TagMistake(String oldTag, String tag, String message) {
+    }
+
+    private String showTagMistake(Model model, Principal user, String oldTag, String tag, String message) {
+        model.addAttribute("tagMistake", new TagMistake(oldTag, tag, message));
+        return showPage(model, user);
+    }
+
+    private static String firstError(BindingResult errors) {
+        return errors.getFieldErrors().getFirst().getDefaultMessage();
     }
 
     @PostMapping("/account/password-link")
@@ -120,6 +175,9 @@ public class AccountController {
         if (!model.containsAttribute("profileForm")) {
             model.addAttribute("profileForm", ProfileForm.of(account));
         }
+        model.addAttribute("tags", accounts.tags(user.getName()));
+        model.addAttribute("tagsMax", UserAccount.TAGS_MAX);
+        model.addAttribute("tagMax", UserAccount.TAG_MAX);
         model.addAttribute("page", pages.account());
         model.addAttribute("email", account.getEmail());
         model.addAttribute("pendingEmail", account.getPendingEmail());
