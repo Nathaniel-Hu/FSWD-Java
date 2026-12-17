@@ -76,8 +76,8 @@ class ScriptureServiceTests {
         Scripture original = service.add(new ScriptureRequest("Jon", 3, 16, null, "Typo", "KJV", "Old note"));
         var createdAt = original.getCreatedAt();
 
-        Scripture updated = service.update(original.getId(),
-                new ScriptureRequest(" John ", 3, 16, 17, " For God so loved the world... ", "NIV", null)).orElseThrow();
+        var request = new ScriptureRequest(" John ", 3, 16, 17, " For God so loved the world... ", "NIV", null);
+        Scripture updated = service.update(original.getId(), request).orElseThrow();
         repository.flush(); // Send the UPDATE to the database now, so a mistake in it would fail this test
 
         assertThat(updated.getId()).isEqualTo(original.getId());

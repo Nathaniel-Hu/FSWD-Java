@@ -99,7 +99,9 @@ class ProfileTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "firstNamePrivate", "lastNamePrivate", "locationPrivate", "linkedinPrivate", "githubPrivate", "emailPrivate" })
+    @ValueSource(strings = {
+            "firstNamePrivate", "lastNamePrivate", "locationPrivate", "linkedinPrivate", "githubPrivate", "emailPrivate"
+    })
     void eachFieldCanBeMadePrivateAndBackOnItsOwn(String checkbox) throws Exception {
         mockMvc.perform(post("/account/profile").with(user("alice")).with(csrf()).param(checkbox, "true"))
                 .andExpect(redirectedUrl("/account?profileSaved"));
@@ -275,7 +277,8 @@ class ProfileTests {
     @Test
     void discoverDoesNotListPeopleWhoShareNothing() throws Exception {
         // test-admin has an empty profile, and alice's is all private
-        discoverAfterSaving("firstNamePrivate", "lastNamePrivate", "locationPrivate", "linkedinPrivate", "githubPrivate");
+        discoverAfterSaving("firstNamePrivate", "lastNamePrivate", "locationPrivate",
+                "linkedinPrivate", "githubPrivate");
 
         mockMvc.perform(get("/discover").with(user("bob")))
                 .andExpect(content().string(not(containsString("<dd>alice</dd>"))))
@@ -347,7 +350,8 @@ class ProfileTests {
     @Test
     void anAdminWithoutAnEmailKeepsTheSetting() throws Exception {
         mockMvc.perform(get("/account").with(user("test-admin").roles("ADMIN")))
-                .andExpect(content().string(containsString("<input type=\"hidden\" name=\"emailPrivate\" value=\"true\">")))
+                .andExpect(content().string(containsString(
+                        "<input type=\"hidden\" name=\"emailPrivate\" value=\"true\">")))
                 .andExpect(content().string(not(containsString("Make private: Email"))));
     }
 

@@ -32,7 +32,8 @@ public class AccountController {
     private final AttemptLimits limits;
 
     public AccountController(PagesProperties pages, UserAccountService accounts,
-            EmailConfirmationService confirmations, PasswordLinkService links, AccountMailer mailer, AttemptLimits limits) {
+            EmailConfirmationService confirmations, PasswordLinkService links, AccountMailer mailer,
+            AttemptLimits limits) {
         this.pages = pages;
         this.accounts = accounts;
         this.confirmations = confirmations;
@@ -102,8 +103,11 @@ public class AccountController {
         switch (result) {
             case WRONG_PASSWORD -> errors.rejectValue("currentPassword", "wrong", "Wrong password.");
             case EMAIL_TAKEN -> errors.rejectValue("email", "taken", "There's already an account with that email.");
-            case TOO_SOON -> errors.rejectValue("email", "tooSoon", "We just sent you a link. Wait a minute before asking for another.");
+            case TOO_SOON -> errors.rejectValue("email", "tooSoon",
+                    "We just sent you a link. Wait a minute before asking for another.");
             case CONFIRMATION_NEEDED -> confirmations.createLink(username).ifPresent(mailer::sendConfirmationLink);
+            // Only reached if a new EmailChangeResult is added without handling it here
+            default -> throw new IllegalStateException("Unhandled email change result: " + result);
         }
     }
 

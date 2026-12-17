@@ -67,7 +67,8 @@ public class ConfirmEmailController {
     }
 
     @GetMapping("/confirm-email")
-    public String confirmEmail(@RequestParam(required = false) String token, Model model, HttpServletResponse response) {
+    public String confirmEmail(@RequestParam(required = false) String token, Model model,
+            HttpServletResponse response) {
         confirmations.find(token).ifPresent(account -> {
             model.addAttribute("token", token);
             model.addAttribute("accountName", account.getUsername());

@@ -84,7 +84,10 @@ public class PageController {
         return "scripture";
     }
 
-    /** Only for logged-in users (see SecurityConfig). Shows their own and other people's profiles, without the private fields. */
+    /**
+     * Only for logged-in users (see SecurityConfig). Shows their own and other people's profiles,
+     * without the private fields.
+     */
     @GetMapping("/discover")
     public String discover(Model model, Principal user) {
         model.addAttribute("page", pages.discover());

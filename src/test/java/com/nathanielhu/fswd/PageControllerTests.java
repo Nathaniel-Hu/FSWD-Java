@@ -93,7 +93,8 @@ class PageControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("<title>Test Title</title>")))
                 .andExpect(content().string(containsString("Test Greeting")))
-                .andExpect(content().string(containsString("<p>First paragraph, with a comma, wrapped onto two lines.</p>")))
+                .andExpect(content().string(containsString(
+                        "<p>First paragraph, with a comma, wrapped onto two lines.</p>")))
                 .andExpect(content().string(containsString("<p>Second paragraph.</p>")))
                 .andExpect(content().string(containsString("<p>Test learn more text.</p>")))
                 .andExpect(content().string(containsString("href=\"mailto:test@example.com\"")))
@@ -126,7 +127,8 @@ class PageControllerTests {
                 .andExpect(content().string(containsString("<title>Account Title</title>")))
                 .andExpect(content().string(containsString("<h1>Account Heading</h1>")))
                 .andExpect(content().string(containsString("<p>Account intro.</p>")))
-                .andExpect(content().string(containsString("<a href=\"/account\" aria-current=\"page\">My Account</a>")))
+                .andExpect(content().string(containsString(
+                        "<a href=\"/account\" aria-current=\"page\">My Account</a>")))
                 .andExpect(content().string(containsString("<dd>test-admin</dd>")));
     }
 
@@ -137,7 +139,8 @@ class PageControllerTests {
                 .andExpect(content().string(containsString("<title>Discover Title</title>")))
                 .andExpect(content().string(containsString("<h1>Discover Heading</h1>")))
                 .andExpect(content().string(containsString("<p>Discover intro.</p>")))
-                .andExpect(content().string(containsString("<a href=\"/discover\" aria-current=\"page\">Discover</a>")));
+                .andExpect(content().string(containsString(
+                        "<a href=\"/discover\" aria-current=\"page\">Discover</a>")));
     }
 
     @Test
@@ -162,7 +165,8 @@ class PageControllerTests {
     @Test
     void discoverIsBetweenScriptureAndMyAccountInTheNavBar() throws Exception {
         mockMvc.perform(get("/").with(user("someone").roles("USER")))
-                .andExpect(content().string(stringContainsInOrder(">Scripture</a>", ">Discover</a>", ">My Account</a>")));
+                .andExpect(content().string(
+                        stringContainsInOrder(">Scripture</a>", ">Discover</a>", ">My Account</a>")));
     }
 
     @Test
@@ -184,8 +188,10 @@ class PageControllerTests {
                 .andExpect(content().string(containsString("A comfort.")))
                 .andExpect(content().string(containsString("data-api=\"/api/scriptures/random\"")))
                 .andExpect(content().string(containsString("<figure id=\"scripture\" class=\"scripture\" data-id")))
-                .andExpect(content().string(containsString("<button id=\"scripture-next\" class=\"button\" type=\"button\">")))
-                .andExpect(content().string(containsString("<p id=\"scripture-empty\" class=\"scripture-empty\" hidden")));
+                .andExpect(content().string(containsString(
+                        "<button id=\"scripture-next\" class=\"button\" type=\"button\">")))
+                .andExpect(content().string(containsString(
+                        "<p id=\"scripture-empty\" class=\"scripture-empty\" hidden")));
     }
 
     @Test
@@ -195,7 +201,8 @@ class PageControllerTests {
                 .andExpect(content().string(containsString("<p id=\"scripture-empty\" class=\"scripture-empty\">")))
                 // Still in the page, hidden, so a newly added scripture can be shown without reloading
                 .andExpect(content().string(containsString("data-api=\"/api/scriptures/random\" hidden=\"hidden\">")))
-                .andExpect(content().string(containsString("<button id=\"scripture-next\" class=\"button\" type=\"button\" hidden")));
+                .andExpect(content().string(containsString(
+                        "<button id=\"scripture-next\" class=\"button\" type=\"button\" hidden")));
     }
 
     @Test
@@ -211,8 +218,11 @@ class PageControllerTests {
         scriptures.save(new Scripture("Psalms", 23, 1, null, "The Lord is my shepherd.", null, null));
 
         mockMvc.perform(get("/scripture").with(user("admin").roles("ADMIN")))
-                .andExpect(content().string(containsString("<button id=\"scripture-edit\" class=\"button\" type=\"button\">Edit</button>")))
-                .andExpect(content().string(containsString("<button id=\"scripture-delete\" class=\"button button-danger\" type=\"button\">Delete</button>")));
+                .andExpect(content().string(containsString(
+                        "<button id=\"scripture-edit\" class=\"button\" type=\"button\">Edit</button>")))
+                .andExpect(content().string(containsString(
+                        "<button id=\"scripture-delete\" class=\"button button-danger\" type=\"button\">"
+                                + "Delete</button>")));
     }
 
     @Test
@@ -284,7 +294,8 @@ class PageControllerTests {
                 .andExpect(content().string(containsString("<a href=\"/account\">My Account</a>")))
                 .andExpect(content().string(containsString("action=\"/logout\"")))
                 .andExpect(content().string(containsString("name=\"_csrf\"")))
-                .andExpect(content().string(containsString("<input type=\"hidden\" name=\"from\" value=\"" + path + "\">")))
+                .andExpect(content().string(containsString(
+                        "<input type=\"hidden\" name=\"from\" value=\"" + path + "\">")))
                 .andExpect(content().string(not(containsString("href=\"/login"))));
     }
 

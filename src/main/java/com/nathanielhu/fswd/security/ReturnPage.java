@@ -18,8 +18,9 @@ import com.nathanielhu.fswd.user.ConfirmEmailController;
  * in the {@code from} parameter, e.g. {@code /login?from=/blog}; without one it's the Scripture page.
  *
  * <p>Only the paths listed here are accepted, so add new public pages to the list (not ones that
- * need a login: logging out there would lead straight to the login page). Redirecting to whatever the parameter says would
- * let a link like {@code /login?from=https://evil.example} send the user to another site.
+ * need a login: logging out there would lead straight to the login page). Redirecting to
+ * whatever the parameter says would let a link like {@code /login?from=https://evil.example}
+ * send the user to another site.
  */
 final class ReturnPage {
 
@@ -46,7 +47,8 @@ final class ReturnPage {
     static void loginFailed(HttpServletRequest request, HttpServletResponse response,
             AuthenticationException exception) throws IOException {
         if (exception instanceof DisabledException) {
-            request.getSession().setAttribute(ConfirmEmailController.UNCONFIRMED_USERNAME, request.getParameter("username"));
+            request.getSession().setAttribute(ConfirmEmailController.UNCONFIRMED_USERNAME,
+                    request.getParameter("username"));
             new DefaultRedirectStrategy().sendRedirect(request, response, "/check-email");
             return;
         }

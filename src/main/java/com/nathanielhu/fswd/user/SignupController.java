@@ -77,10 +77,13 @@ public class SignupController {
             return "signup";
         }
         if (!errors.hasErrors()) {
-            switch (accounts.signUp(form.username(), form.email(), form.password())) {
+            var result = accounts.signUp(form.username(), form.email(), form.password());
+            switch (result) {
                 case USERNAME_TAKEN -> errors.rejectValue("username", "taken", "That username is taken.");
                 case EMAIL_TAKEN -> errors.rejectValue("email", "taken", "There's already an account with that email.");
                 case CREATED -> { }
+                // Only reached if a new SignupResult is added without handling it here
+                default -> throw new IllegalStateException("Unhandled signup result: " + result);
             }
         }
         if (errors.hasErrors()) {
