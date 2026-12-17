@@ -164,7 +164,8 @@ class SignupTests {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("value=\"a&lt;b&gt;c\"")))
                 .andExpect(content().string(containsString("Still needed: A valid address")))
-                .andExpect(content().string(containsString("Still needed: 8 to 72 characters; At least 1 uppercase letter")))
+                .andExpect(content().string(containsString(
+                        "Still needed: 8 to 72 characters; At least 1 uppercase letter")))
                 .andExpect(content().string(not(containsString("value=\"short\""))));
         mockMvc.perform(post("/signup").with(csrf())).andExpect(status().isOk());
         assertNoEmailIsSent();
@@ -200,7 +201,8 @@ class SignupTests {
 
         mockMvc.perform(get("/check-email").session(session))
                 .andExpect(content().string(containsString("alice@example.com")));
-        mockMvc.perform(post("/check-email").session(session).with(csrf())).andExpect(redirectedUrl("/check-email?sent"));
+        mockMvc.perform(post("/check-email").session(session).with(csrf()))
+                .andExpect(redirectedUrl("/check-email?sent"));
         assertNoEmailIsSent();
 
         pretendLinkWasSent("alice", first, Duration.ofMinutes(2));

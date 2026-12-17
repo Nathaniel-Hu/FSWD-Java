@@ -171,7 +171,8 @@ class ScriptureApiControllerTests {
                 .andExpect(jsonPath("$.note").value("Edited"));
 
         mockMvc.perform(get("/api/scriptures/" + saved.getId()))
-                .andExpect(jsonPath("$.text").value("For God so loved the world, that he gave his only begotten Son..."))
+                .andExpect(jsonPath("$.text")
+                        .value("For God so loved the world, that he gave his only begotten Son..."))
                 .andExpect(jsonPath("$.verseEnd").doesNotExist());
     }
 
@@ -187,7 +188,8 @@ class ScriptureApiControllerTests {
         Scripture saved = repository.save(new Scripture("John", 3, 16, null, "Original", null, null));
 
         mockMvc.perform(put("/api/scriptures/" + saved.getId()).with(httpBasic("test-admin", "test-password"))
-                        .contentType(MediaType.APPLICATION_JSON).content("{ \"book\": \"John\", \"chapter\": 3, \"verseStart\": 16 }"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{ \"book\": \"John\", \"chapter\": 3, \"verseStart\": 16 }"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.text").exists());
 
@@ -203,7 +205,8 @@ class ScriptureApiControllerTests {
                         .contentType(MediaType.APPLICATION_JSON).content(JOHN_3_16_EDITED))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(put("/api/scriptures/" + saved.getId()).with(user("admin").roles("ADMIN")).with(csrf().asHeader())
+        mockMvc.perform(put("/api/scriptures/" + saved.getId())
+                        .with(user("admin").roles("ADMIN")).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON).content(JOHN_3_16_EDITED))
                 .andExpect(status().isOk());
     }
@@ -215,7 +218,8 @@ class ScriptureApiControllerTests {
         mockMvc.perform(put("/api/scriptures/" + saved.getId()).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON).content(JOHN_3_16_EDITED))
                 .andExpect(status().isUnauthorized());
-        mockMvc.perform(put("/api/scriptures/" + saved.getId()).with(user("someone").roles("USER")).with(csrf().asHeader())
+        mockMvc.perform(put("/api/scriptures/" + saved.getId())
+                        .with(user("someone").roles("USER")).with(csrf().asHeader())
                         .contentType(MediaType.APPLICATION_JSON).content(JOHN_3_16_EDITED))
                 .andExpect(status().isForbidden());
     }
@@ -248,7 +252,8 @@ class ScriptureApiControllerTests {
         mockMvc.perform(delete("/api/scriptures/" + saved.getId()).with(user("admin").roles("ADMIN")))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(delete("/api/scriptures/" + saved.getId()).with(user("admin").roles("ADMIN")).with(csrf().asHeader()))
+        mockMvc.perform(delete("/api/scriptures/" + saved.getId())
+                        .with(user("admin").roles("ADMIN")).with(csrf().asHeader()))
                 .andExpect(status().isNoContent());
     }
 
@@ -258,7 +263,8 @@ class ScriptureApiControllerTests {
 
         mockMvc.perform(delete("/api/scriptures/" + saved.getId()).with(csrf().asHeader()))
                 .andExpect(status().isUnauthorized());
-        mockMvc.perform(delete("/api/scriptures/" + saved.getId()).with(user("someone").roles("USER")).with(csrf().asHeader()))
+        mockMvc.perform(delete("/api/scriptures/" + saved.getId())
+                        .with(user("someone").roles("USER")).with(csrf().asHeader()))
                 .andExpect(status().isForbidden());
 
         assertThat(repository.existsById(saved.getId())).isTrue();

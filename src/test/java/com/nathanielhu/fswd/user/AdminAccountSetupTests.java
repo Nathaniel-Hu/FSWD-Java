@@ -80,7 +80,8 @@ class AdminAccountSetupTests {
 
     @Test
     void anUnconfirmedUserWithTheAdminsNameBecomesAnAdminWhoCanLogIn() {
-        repository.save(UserAccount.awaitingConfirmation("boss", encoder.encode("strangers-password"), "x@example.com"));
+        repository.save(UserAccount.awaitingConfirmation("boss", encoder.encode("strangers-password"),
+                "x@example.com"));
 
         start("boss", "first-password");
 

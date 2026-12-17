@@ -60,7 +60,8 @@ class AttemptLimitTests {
     }
 
     private ResultActions basicAuth(String ipAddress, String password) throws Exception {
-        return mockMvc.perform(delete("/api/posts/999999").with(from(ipAddress)).with(httpBasic("test-admin", password)));
+        return mockMvc.perform(delete("/api/posts/999999").with(from(ipAddress))
+                .with(httpBasic("test-admin", password)));
     }
 
     private ResultActions signUp(String ipAddress, String username, String email) throws Exception {
@@ -131,8 +132,10 @@ class AttemptLimitTests {
         repository.save(new UserAccount("alice", passwordEncoder.encode("Passw0rd!"), Role.USER));
         for (int i = 0; i < 6; i++) {
             mockMvc.perform(post("/account/email").with(from("10.0.0.6")).with(user("alice")).with(csrf())
-                            .param("email", "alice@example.com").param("currentPassword", (i < 5) ? "wrong" : "Passw0rd!"))
-                    .andExpect(content().string(containsString((i < 5) ? "Wrong password." : "Too many wrong passwords.")));
+                            .param("email", "alice@example.com")
+                            .param("currentPassword", (i < 5) ? "wrong" : "Passw0rd!"))
+                    .andExpect(content().string(containsString(
+                            (i < 5) ? "Wrong password." : "Too many wrong passwords.")));
         }
         assertThat(repository.findByUsername("alice").orElseThrow().getPendingEmail()).isNull();
     }

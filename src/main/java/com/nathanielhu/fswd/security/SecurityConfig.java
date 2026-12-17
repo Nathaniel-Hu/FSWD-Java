@@ -26,8 +26,9 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
 import com.nathanielhu.fswd.limits.AttemptLimits;
 
 /**
- * Who can do what. Every page is public except Discover and My Account, and so is every GET request to the API. Any logged-in user can comment
- * on blog posts and delete their own comments. Any other request to the API (adding, editing or
+ * Who can do what. Every page is public except Discover and My Account, and so is every GET
+ * request to the API. Any logged-in user can comment on blog posts and delete their own
+ * comments. Any other request to the API (adding, editing or
  * deleting a scripture or blog post) needs the admin login. A login can be given two ways:
  *
  * <ul>
@@ -41,8 +42,8 @@ import com.nathanielhu.fswd.limits.AttemptLimits;
  * login; visiting it while logged out sends you to the login page first.
  *
  * <p>Users are stored in the database with hashed passwords (see UserAccountService). People
- * create their own accounts at {@code /signup} and must confirm their email before logging in; the admin account comes from {@code admin.*} in
- * application.properties (see AdminAccountSetup).
+ * create their own accounts at {@code /signup} and must confirm their email before logging in;
+ * the admin account comes from {@code admin.*} in application.properties (see AdminAccountSetup).
  */
 @Configuration
 public class SecurityConfig {

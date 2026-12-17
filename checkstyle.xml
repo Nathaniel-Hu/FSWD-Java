@@ -23,8 +23,11 @@
     <module name="NewlineAtEndOfFile"/>
     <module name="LineLength">
         <property name="max" value="120"/>
-        <!-- Imports and long links can't be wrapped -->
-        <property name="ignorePattern" value="^(package|import) |https?://"/>
+        <!--
+            Imports can't be wrapped, and neither can a long link at the end of a comment line.
+            Only a link at the end counts, so a line with more text after a link is still checked.
+        -->
+        <property name="ignorePattern" value="^(package|import) |^\s*(\*|//).*https?://\S+$"/>
     </module>
 
     <module name="TreeWalker">

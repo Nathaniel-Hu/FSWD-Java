@@ -34,14 +34,17 @@ class RequirementTests {
             "Password!        | At least 1 number",
             "Passw0rds        | At least 1 special character, like ! ? # or -",
             "Passw0rd é       | At least 1 special character, like ! ? # or -",
-            "password         | At least 1 uppercase letter; At least 1 number; At least 1 special character, like ! ? # or -"
+            "password         | At least 1 uppercase letter; At least 1 number; "
+                    + "At least 1 special character, like ! ? # or -"
     })
     void passwordsMissingSomethingAreRefusedWithExactlyWhatIsMissing(String password, String missing) {
         assertThat(passwordError(password)).isEqualTo("Still needed: " + missing + ".");
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "Passw0rd!", "Aa1!aaaa", "Correct h0rse battery-staple", "Élan-vital7", "Пароль-123", "Passw0rd_" })
+    @ValueSource(strings = {
+            "Passw0rd!", "Aa1!aaaa", "Correct h0rse battery-staple", "Élan-vital7", "Пароль-123", "Passw0rd_"
+    })
     void passwordsMeetingAllRequirementsAreAccepted(String password) {
         assertThat(passwordError(password)).isNull();
     }
@@ -61,16 +64,18 @@ class RequirementTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "alice@example.com", "a.b+tag@mail.example.co.uk", "o'neil_1@ex-ample.org", "me@xn--bcher-kva.xn--p1ai" })
+    @ValueSource(strings = {
+            "alice@example.com", "a.b+tag@mail.example.co.uk", "o'neil_1@ex-ample.org", "me@xn--bcher-kva.xn--p1ai"
+    })
     void validEmailsAreAccepted(String email) {
         assertThat(errorsFor("alice", email, "Passw0rd!", "Passw0rd!").hasErrors()).isFalse();
     }
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "", "alice", "@example.com", "alice@", "alice@example", "alice@.com", "alice@example..com", "alice@example.c",
-            "alice@-example.com", ".alice@example.com", "al..ice@example.com", "a b@example.com", "a@b@example.com",
-            "alice@example.com,bob@example.com", "a@example.com\nBcc: b@example.com"
+            "", "alice", "@example.com", "alice@", "alice@example", "alice@.com", "alice@example..com",
+            "alice@example.c", "alice@-example.com", ".alice@example.com", "al..ice@example.com", "a b@example.com",
+            "a@b@example.com", "alice@example.com,bob@example.com", "a@example.com\nBcc: b@example.com"
     })
     void invalidEmailsAreRefused(String email) {
         assertThat(errorsFor("alice", email, "Passw0rd!", "Passw0rd!").hasFieldErrors("email")).isTrue();
@@ -78,7 +83,8 @@ class RequirementTests {
 
     @Test
     void extremelyLongValuesAreRefusedWithoutTrouble() {
-        Errors errors = errorsFor("a".repeat(1_000_000), "a.".repeat(500_000) + "@example.com", "a".repeat(1_000_000), "");
+        Errors errors = errorsFor("a".repeat(1_000_000), "a.".repeat(500_000) + "@example.com",
+                "a".repeat(1_000_000), "");
         assertThat(errors.getFieldErrorCount()).isEqualTo(3);
     }
 
@@ -93,7 +99,8 @@ class RequirementTests {
             assertThat(errorsFor(valid, "a@example.com", "Passw0rd!", "Passw0rd!").hasErrors()).isFalse();
         }
         for (String invalid : List.of("", "al", "a".repeat(31), "a<b>c", "two words", "élan")) {
-            assertThat(errorsFor(invalid, "a@example.com", "Passw0rd!", "Passw0rd!").hasFieldErrors("username")).isTrue();
+            assertThat(errorsFor(invalid, "a@example.com", "Passw0rd!", "Passw0rd!").hasFieldErrors("username"))
+                    .isTrue();
         }
     }
 }
