@@ -47,12 +47,14 @@ public class FollowService {
 
     /**
      * Makes the user follow someone else. Nobody can follow themselves, someone they've blocked,
-     * or an account that doesn't exist (or isn't confirmed yet, so isn't listed): those are ignored.
+     * someone who has blocked them, or an account that doesn't exist (or isn't confirmed yet, so isn't
+     * listed): those are ignored.
      */
     public void follow(String username, String toFollow) {
         String target = UserAccount.normalize(toFollow);
         if (target.equals(username) || follows.existsByFollowerUsernameAndFollowedUsername(username, target)
-                || blocks.existsByBlockerUsernameAndBlockedUsername(username, target)) {
+                || blocks.existsByBlockerUsernameAndBlockedUsername(username, target)
+                || blocks.existsByBlockerUsernameAndBlockedUsername(target, username)) {
             return;
         }
         UserAccount follower = accounts.findByUsername(username).orElse(null);

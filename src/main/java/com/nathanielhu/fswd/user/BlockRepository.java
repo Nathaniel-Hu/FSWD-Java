@@ -16,6 +16,9 @@ public interface BlockRepository extends JpaRepository<Block, Long> {
     @Query("select b.blocked.username from Block b where b.blocker.username = :username")
     Set<String> findBlockedUsernames(String username);
 
+    @Query("select b.blocker.username from Block b where b.blocked.username = :username")
+    Set<String> findBlockerUsernames(String username);
+
     @Query("select b.blocked from Block b where b.blocker.username = :username order by b.blocked.username")
     List<UserAccount> findBlocked(String username);
 }

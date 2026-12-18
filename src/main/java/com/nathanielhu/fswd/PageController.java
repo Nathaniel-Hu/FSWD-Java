@@ -103,7 +103,8 @@ public class PageController {
     @GetMapping("/discover")
     public String discover(Model model, Principal user) {
         model.addAttribute("myProfile", accounts.publicProfile(user.getName()));
-        model.addAttribute("otherProfiles", withoutBlocked(accounts.otherPublicProfiles(user.getName()), user));
+        model.addAttribute("otherProfiles",
+                without(accounts.otherPublicProfiles(user.getName()), blocks.hiddenFrom(user.getName())));
         model.addAttribute("followed", follows.followedBy(user.getName()));
         return discoverTab("feed", model);
     }
@@ -136,21 +137,25 @@ public class PageController {
     /** The Followers tab: the people who follow the user. */
     @GetMapping("/discover/followers")
     public String discoverFollowers(Model model, Principal user) {
-        model.addAttribute("followerProfiles", withoutBlocked(follows.followerProfiles(user.getName()), user));
+        model.addAttribute("followerProfiles",
+                without(follows.followerProfiles(user.getName()), blocks.hiddenFrom(user.getName())));
         return discoverTab("followers", model);
     }
 
     /** The Following tab: the people the user follows, each with an Unfollow button. */
     @GetMapping("/discover/following")
     public String discoverFollowing(Model model, Principal user) {
-        model.addAttribute("followingProfiles", withoutBlocked(follows.followingProfiles(user.getName()), user));
+        model.addAttribute("followingProfiles",
+                without(follows.followingProfiles(user.getName()), blocks.hiddenFrom(user.getName())));
         return discoverTab("following", model);
     }
 
     /** The Blocked tab: the people the user has blocked, each with an Unblock button. */
     @GetMapping("/discover/blocked")
     public String discoverBlocked(Model model, Principal user) {
-        model.addAttribute("blockedProfiles", blocks.blockedProfiles(user.getName()));
+        // Someone who blocked the user back isn't shown either, until they unblock the user
+        model.addAttribute("blockedProfiles",
+                without(blocks.blockedProfiles(user.getName()), blocks.blockersOf(user.getName())));
         return discoverTab("blocked", model);
     }
 
@@ -181,10 +186,8 @@ public class PageController {
         };
     }
 
-    // People the user has blocked are on the Blocked tab, so they're left out of the other tabs
-    private List<PublicProfile> withoutBlocked(List<PublicProfile> profiles, Principal user) {
-        Set<String> blocked = blocks.blockedBy(user.getName());
-        return profiles.stream().filter(profile -> !blocked.contains(profile.username())).toList();
+    private static List<PublicProfile> without(List<PublicProfile> profiles, Set<String> hidden) {
+        return profiles.stream().filter(profile -> !hidden.contains(profile.username())).toList();
     }
 
     // tab is "feed", "followers", "following" or "blocked": the template shows that tab's content and marks its link

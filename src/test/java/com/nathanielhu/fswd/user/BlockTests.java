@@ -134,14 +134,14 @@ class BlockTests {
     }
 
     @Test
-    void blockingIsOneWayAndEachUsersOwn() throws Exception {
+    void aBlockOnlyAffectsThePeopleInvolved() throws Exception {
         block("alice", "bob", "feed");
 
-        // Bob still sees alice, and carol still sees both
-        assertThat(page("/discover", "bob")).contains("<dd>alice</dd>");
+        // carol sees both; bob only sees carol, and has blocked nobody (the block is alice's, not bob's)
         assertThat(page("/discover", "carol")).contains("<dd>alice</dd>").contains("<dd>bob</dd>");
+        assertThat(page("/discover", "bob")).contains("<dd>carol</dd>").doesNotContain("<dd>alice</dd>");
         assertThat(blocks.blockedBy("bob")).isEmpty();
-        assertThat(page("/discover/blocked", "bob")).doesNotContain("<dd>alice</dd>");
+        assertThat(page("/discover/blocked", "bob")).contains("You haven't blocked anyone.");
     }
 
     @Test
@@ -184,14 +184,140 @@ class BlockTests {
         assertThat(follows.followedBy("alice")).containsExactly("bob");
     }
 
+    // ---------- Being blocked ----------
+
     @Test
-    void blockingKeepsAnExistingFollowForWhenTheyAreUnblocked() throws Exception {
+    void aBlockedUserCannotSeeTheBlockerOnAnyTab() throws Exception {
         follows.follow("alice", "bob");
+        follows.follow("bob", "alice");
         block("alice", "bob", "feed");
-        assertThat(follows.followedBy("alice")).containsExactly("bob"); // Hidden, not removed
+
+        // bob's Feed, Followers and Following all had alice before; the Blocked tab is where bob's blocks go
+        for (String path : new String[] { "/discover", "/discover/followers", "/discover/following",
+                "/discover/blocked" }) {
+            assertThat(page(path, "bob")).doesNotContain("<dd>alice</dd>").doesNotContain("Block alice")
+                    .doesNotContain("Unblock alice").doesNotContain("Unfollow alice");
+        }
+        // ...but carol, who wasn't blocked, still sees alice, and bob still sees carol
+        assertThat(page("/discover", "carol")).contains("<dd>alice</dd>");
+        assertThat(page("/discover", "bob")).contains("<dd>carol</dd>");
+    }
+
+    @Test
+    void aBlockedUserCannotFollowTheBlockerEither() throws Exception {
+        block("alice", "bob", "feed");
+        // Like a Follow button on a feed shown before the block, e.g. in another tab
+        mockMvc.perform(post("/discover/follow").with(user("bob")).with(csrf()).param("username", "alice"));
+
+        assertThat(follows.followedBy("bob")).isEmpty();
+    }
+
+    @Test
+    void aBlockedUserSeesTheBlockerAgainOnceUnblocked() throws Exception {
+        block("alice", "bob", "feed");
+        assertThat(page("/discover", "bob")).doesNotContain("<dd>alice</dd>");
 
         unblock("alice", "bob");
-        assertThat(page("/discover/following", "alice")).contains("<dd>bob</dd>");
+        assertThat(page("/discover", "bob")).contains("<dd>alice</dd>");
+    }
+
+    @Test
+    void whenTwoPeopleBlockEachOtherTheyOnlySeeEachOtherAgainOnceBothUnblock() throws Exception {
+        block("alice", "bob", "feed");
+        block("bob", "alice", "feed");
+
+        assertThat(page("/discover/blocked", "alice")).doesNotContain("<dd>bob</dd>");
+        assertThat(page("/discover/blocked", "bob")).doesNotContain("<dd>alice</dd>");
+
+        unblock("alice", "bob");
+        assertThat(page("/discover/blocked", "bob")).contains("<dd>alice</dd>"); // bob can unblock alice now
+        assertThat(page("/discover", "alice")).doesNotContain("<dd>bob</dd>"); // alice is still blocked by bob
+        unblock("bob", "alice");
+        assertThat(page("/discover", "alice")).contains("<dd>bob</dd>");
+        assertThat(page("/discover", "bob")).contains("<dd>alice</dd>");
+    }
+
+    // ---------- Unblocking resets following ----------
+
+    @Test
+    void unblockingResetsFollowingInBothDirections() throws Exception {
+        follows.follow("alice", "bob");
+        follows.follow("bob", "alice");
+        follows.follow("alice", "carol");
+        block("alice", "bob", "feed");
+        assertThat(follows.followedBy("alice")).containsExactlyInAnyOrder("bob", "carol"); // Hidden, not removed yet
+
+        unblock("alice", "bob");
+
+        assertThat(follows.followedBy("alice")).containsExactly("carol"); // Other follows are kept
+        assertThat(follows.followedBy("bob")).isEmpty();
+        for (String path : new String[] { "/discover/following", "/discover/followers" }) {
+            assertThat(page(path, "alice")).doesNotContain("<dd>bob</dd>");
+            assertThat(page(path, "bob")).doesNotContain("<dd>alice</dd>");
+        }
+        // Back to nothing: both Follow buttons are there again
+        assertThat(page("/discover", "alice")).contains("action=\"/discover/follow\"")
+                .doesNotContain("aria-label=\"Unfollow bob\"");
+        assertThat(page("/discover", "bob")).doesNotContain("aria-label=\"Unfollow alice\"");
+    }
+
+    @Test
+    void theFollowingOfBothUsersIsResetEvenWhenOnlyTheBlockedOneFollowed() throws Exception {
+        follows.follow("bob", "alice");
+        block("alice", "bob", "feed");
+        unblock("alice", "bob");
+
+        assertThat(follows.followedBy("bob")).isEmpty();
+        assertThat(page("/discover/followers", "alice")).doesNotContain("<dd>bob</dd>");
+    }
+
+    @Test
+    void unblockingSomeoneWhoIsNotBlockedResetsNothing() throws Exception {
+        follows.follow("alice", "bob");
+        follows.follow("bob", "alice");
+
+        unblock("alice", "bob"); // Never blocked, e.g. from an old page or a made-up request
+        unblock("alice", "nobody");
+
+        assertThat(follows.followedBy("alice")).containsExactly("bob");
+        assertThat(follows.followedBy("bob")).containsExactly("alice");
+    }
+
+    @Test
+    void unblockingTwiceOnlyResetsFollowingOnce() throws Exception {
+        block("alice", "bob", "feed");
+        unblock("alice", "bob");
+        follows.follow("alice", "bob");
+        follows.follow("bob", "alice");
+
+        unblock("alice", "bob"); // A repeat of the Unblock click: the block is already gone
+
+        assertThat(follows.followedBy("alice")).containsExactly("bob");
+        assertThat(follows.followedBy("bob")).containsExactly("alice");
+    }
+
+    @Test
+    void unblockingOneBlockDoesNotResetFollowingWithSomeoneElse() throws Exception {
+        follows.follow("alice", "carol");
+        follows.follow("carol", "alice");
+        block("alice", "bob", "feed");
+        unblock("alice", "bob");
+
+        assertThat(follows.followedBy("alice")).containsExactly("carol");
+        assertThat(follows.followedBy("carol")).containsExactly("alice");
+    }
+
+    @Test
+    void theOtherUsersBlockIsNotUndoneByUnblockingThem() throws Exception {
+        follows.follow("alice", "bob");
+        block("bob", "alice", "feed");
+        block("alice", "bob", "feed");
+        unblock("alice", "bob");
+
+        assertThat(blocks.blockedBy("bob")).containsExactly("alice");
+        assertThat(follows.followedBy("alice")).isEmpty(); // Reset
+        follows.follow("alice", "bob"); // bob's block still stops alice from following
+        assertThat(follows.followedBy("alice")).isEmpty();
     }
 
     // ---------- The Blocked tab ----------
