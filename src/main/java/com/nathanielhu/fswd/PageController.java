@@ -1,12 +1,14 @@
 package com.nathanielhu.fswd;
 
 import java.security.Principal;
+import java.util.Locale;
 
 import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import com.nathanielhu.fswd.blog.BlogPostService;
@@ -14,6 +16,7 @@ import com.nathanielhu.fswd.comment.CommentService;
 import com.nathanielhu.fswd.content.PagesProperties;
 import com.nathanielhu.fswd.limits.AttemptLimits;
 import com.nathanielhu.fswd.scripture.ScriptureService;
+import com.nathanielhu.fswd.user.FollowService;
 import com.nathanielhu.fswd.user.UserAccountService;
 
 /**
@@ -29,15 +32,17 @@ public class PageController {
     private final BlogPostService posts;
     private final CommentService comments;
     private final UserAccountService accounts;
+    private final FollowService follows;
     private final AttemptLimits limits;
 
     public PageController(PagesProperties pages, ScriptureService scriptures, BlogPostService posts,
-            CommentService comments, UserAccountService accounts, AttemptLimits limits) {
+            CommentService comments, UserAccountService accounts, FollowService follows, AttemptLimits limits) {
         this.pages = pages;
         this.scriptures = scriptures;
         this.posts = posts;
         this.comments = comments;
         this.accounts = accounts;
+        this.follows = follows;
         this.limits = limits;
     }
 
@@ -92,7 +97,29 @@ public class PageController {
     public String discover(Model model, Principal user) {
         model.addAttribute("myProfile", accounts.publicProfile(user.getName()));
         model.addAttribute("otherProfiles", accounts.otherPublicProfiles(user.getName()));
+        model.addAttribute("followed", follows.followedBy(user.getName()));
         return discoverTab("feed", model);
+    }
+
+    /** The Follow button on a profile card in the feed. */
+    @PostMapping("/discover/follow")
+    public String follow(@RequestParam String username, Principal user) {
+        follows.follow(user.getName(), username);
+        return backToCard(username);
+    }
+
+    /** The Unfollow button on a profile card in the feed. */
+    @PostMapping("/discover/unfollow")
+    public String unfollow(@RequestParam String username, Principal user) {
+        follows.unfollow(user.getName(), username);
+        return backToCard(username);
+    }
+
+    // Back to the feed, scrolled to the card whose button was pressed. The username comes from the request,
+    // so it's only put in the address if it can be a username at all.
+    private static String backToCard(String username) {
+        String name = username.strip().toLowerCase(Locale.ROOT);
+        return name.matches("[a-z0-9_\\-]{1,30}") ? "redirect:/discover#profile-" + name : "redirect:/discover";
     }
 
     /** The Followers tab. Nothing to list until following is added. */

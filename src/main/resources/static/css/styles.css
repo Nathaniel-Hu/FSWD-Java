@@ -105,6 +105,12 @@ main {
     border-color: var(--color-error);
 }
 
+/* The main action of a button row, like Follow on a profile card */
+.button-primary {
+    color: var(--color-link);
+    border-color: var(--color-link);
+}
+
 /* ---------- Scripture page ---------- */
 
 .scripture {
@@ -381,6 +387,10 @@ main {
 
 .profile-card h2 {
     margin: 0 0 0.75rem;
+}
+
+.follow-form {
+    margin: 1rem 0 0;
 }
 
 .profile-card-note {

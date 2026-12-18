@@ -49,8 +49,17 @@
             <section>
                 <h2>Other People</h2>
                 <ul class="profile-list" th:unless="${otherProfiles.isEmpty()}">
-                    <li class="profile-card" th:each="other : ${otherProfiles}">
+                    <li class="profile-card" th:each="other : ${otherProfiles}" th:id="|profile-${other.username}|"
+                        th:with="isFollowed=${followed.contains(other.username)}">
                         <dl th:replace="~{fragments/profile-details :: details(${other})}"></dl>
+                        <!-- Follow becomes Unfollow once followed; each is a POST of this card's username -->
+                        <form class="follow-form" method="post"
+                              th:action="${isFollowed} ? @{/discover/unfollow} : @{/discover/follow}">
+                            <input type="hidden" name="username" th:value="${other.username}">
+                            <button type="submit" th:classappend="${isFollowed} ? '' : 'button-primary'" class="button"
+                                    th:text="${isFollowed} ? 'Unfollow' : 'Follow'"
+                                    th:attr="aria-label=${(isFollowed ? 'Unfollow ' : 'Follow ') + other.username}">Follow</button>
+                        </form>
                     </li>
                 </ul>
                 <p class="profiles-empty" th:if="${otherProfiles.isEmpty()}">Nobody else is sharing their profile yet.</p>
