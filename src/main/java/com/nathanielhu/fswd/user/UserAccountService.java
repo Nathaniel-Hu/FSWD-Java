@@ -115,6 +115,11 @@ public class UserAccountService implements UserDetailsService {
         return List.copyOf(find(username).getTags());
     }
 
+    @Transactional
+    void updateTagsPrivate(String username, boolean tagsPrivate) {
+        find(username).setTagsPrivate(tagsPrivate); // Saved when the transaction ends
+    }
+
     // NOT_FOUND: the tag to change was changed or deleted in the meantime, e.g. in another tab
     enum TagResult { SAVED, DUPLICATE, TOO_MANY, NOT_FOUND }
 

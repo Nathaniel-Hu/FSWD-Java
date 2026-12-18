@@ -131,6 +131,15 @@
                 <p role="status" th:if="${param.tagAdded}">Your tag is added.</p>
                 <p role="status" th:if="${param.tagSaved}">Your tag is saved.</p>
                 <p role="status" th:if="${param.tagDeleted}">Your tag is deleted.</p>
+                <p role="status" th:if="${param.tagsPrivacySaved}">Your tag privacy is saved.</p>
+                <!-- One setting for all tags -->
+                <form class="tags-privacy-form" method="post" th:action="@{/account/tags/privacy}">
+                    <label class="private-toggle">
+                        <input name="tagsPrivate" type="checkbox" value="true" th:checked="${tagsPrivate}" aria-label="Make private: Tags">
+                        Make private
+                    </label>
+                    <button class="button" type="submit">Save privacy</button>
+                </form>
                 <p class="tags-empty" th:if="${#lists.isEmpty(tags)}">No tags yet.</p>
                 <ul class="tag-list" th:unless="${#lists.isEmpty(tags)}">
                     <li th:each="tag : ${tags}"

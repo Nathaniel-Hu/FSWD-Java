@@ -134,6 +134,12 @@ public class UserAccount {
     @Column(name = "tag", nullable = false, length = TAG_MAX)
     private List<String> tags = new ArrayList<>();
 
+    // Whether the user wants all of their tags kept from other people, like the profile fields above.
+    // One setting for every tag. The default is for accounts from before this column existed.
+    @Column(nullable = false)
+    @ColumnDefault("false")
+    private boolean tagsPrivate;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -218,6 +224,10 @@ public class UserAccount {
         linkedinPrivate = profile.linkedinPrivate();
         githubPrivate = profile.githubPrivate();
         emailPrivate = profile.emailPrivate();
+    }
+
+    void setTagsPrivate(boolean tagsPrivate) {
+        this.tagsPrivate = tagsPrivate;
     }
 
     void makeRegularUser() {
@@ -331,6 +341,10 @@ public class UserAccount {
 
     public boolean isEmailPrivate() {
         return emailPrivate;
+    }
+
+    public boolean isTagsPrivate() {
+        return tagsPrivate;
     }
 
     /** The user's tags, in order. Can't be changed through this list: use addTag and the others. */
