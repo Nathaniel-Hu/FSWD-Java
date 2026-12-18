@@ -1,5 +1,6 @@
 package com.nathanielhu.fswd.user;
 
+import java.util.List;
 import java.util.Set;
 
 import org.springframework.dao.DataIntegrityViolationException;
@@ -25,6 +26,21 @@ public class FollowService {
     /** The usernames the user follows. */
     public Set<String> followedBy(String username) {
         return follows.findFollowedUsernames(username);
+    }
+
+    /**
+     * The public profiles of the people the user follows, by username. Unlike the feed, everyone is
+     * listed, even with nothing public but a username: the user chose to follow them.
+     */
+    @Transactional(readOnly = true) // The tags are only read while the transaction is open
+    public List<PublicProfile> followingProfiles(String username) {
+        return follows.findFollowed(username).stream().map(PublicProfile::of).toList();
+    }
+
+    /** The public profiles of the people who follow the user, by username. Everyone is listed. */
+    @Transactional(readOnly = true)
+    public List<PublicProfile> followerProfiles(String username) {
+        return follows.findFollowers(username).stream().map(PublicProfile::of).toList();
     }
 
     /**

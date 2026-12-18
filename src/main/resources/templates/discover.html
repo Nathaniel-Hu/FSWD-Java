@@ -3,7 +3,8 @@
     Heading and intro come from src/main/resources/discover.yml; the profiles come from the database.
     They're PublicProfiles, so fields marked "Make private" are already left out.
     The tabs (Feed, Followers, Following) are links to their own URLs; tab says which one is open
-    (see PageController). Followers and Following are still empty.
+    (see PageController). Followers and Following list people with the same cards as the feed;
+    Following has an Unfollow button on each.
 -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
     <head th:replace="~{fragments/layout :: head(${page.pageTitle})}"></head>
@@ -26,12 +27,30 @@
 
             <section th:if="${tab == 'followers'}">
                 <h2>Followers</h2>
-                <p class="profiles-empty">The people who follow you will be shown here.</p>
+                <ul class="profile-list" th:unless="${followerProfiles.isEmpty()}">
+                    <li class="profile-card" th:each="follower : ${followerProfiles}">
+                        <dl th:replace="~{fragments/profile-details :: details(${follower})}"></dl>
+                    </li>
+                </ul>
+                <p class="profiles-empty" th:if="${followerProfiles.isEmpty()}">Nobody follows you yet.</p>
             </section>
 
             <section th:if="${tab == 'following'}">
                 <h2>Following</h2>
-                <p class="profiles-empty">The people you follow will be shown here.</p>
+                <ul class="profile-list" th:unless="${followingProfiles.isEmpty()}">
+                    <li class="profile-card" th:each="person : ${followingProfiles}">
+                        <dl th:replace="~{fragments/profile-details :: details(${person})}"></dl>
+                        <form class="follow-form" method="post" th:action="@{/discover/unfollow}">
+                            <input type="hidden" name="username" th:value="${person.username}">
+                            <input type="hidden" name="tab" value="following">
+                            <button type="submit" class="button"
+                                    th:attr="aria-label=|Unfollow ${person.username}|">Unfollow</button>
+                        </form>
+                    </li>
+                </ul>
+                <p class="profiles-empty" th:if="${followingProfiles.isEmpty()}">
+                    You aren't following anyone yet. Find people in the <a th:href="@{/discover}">Feed</a>.
+                </p>
             </section>
 
             <th:block th:if="${tab == 'feed'}">

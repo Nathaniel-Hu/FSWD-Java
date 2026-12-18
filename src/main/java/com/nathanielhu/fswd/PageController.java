@@ -108,11 +108,15 @@ public class PageController {
         return backToCard(username);
     }
 
-    /** The Unfollow button on a profile card in the feed. */
+    /**
+     * The Unfollow button on a profile card, in the feed or (tab=following) on the Following tab,
+     * where it goes back to that tab: the card is gone, so there's nothing to scroll to.
+     */
     @PostMapping("/discover/unfollow")
-    public String unfollow(@RequestParam String username, Principal user) {
+    public String unfollow(@RequestParam String username, @RequestParam(required = false) String tab,
+            Principal user) {
         follows.unfollow(user.getName(), username);
-        return backToCard(username);
+        return "following".equals(tab) ? "redirect:/discover/following" : backToCard(username);
     }
 
     // Back to the feed, scrolled to the card whose button was pressed. The username comes from the request,
@@ -122,15 +126,17 @@ public class PageController {
         return name.matches("[a-z0-9_\\-]{1,30}") ? "redirect:/discover#profile-" + name : "redirect:/discover";
     }
 
-    /** The Followers tab. Nothing to list until following is added. */
+    /** The Followers tab: the people who follow the user. */
     @GetMapping("/discover/followers")
-    public String discoverFollowers(Model model) {
+    public String discoverFollowers(Model model, Principal user) {
+        model.addAttribute("followerProfiles", follows.followerProfiles(user.getName()));
         return discoverTab("followers", model);
     }
 
-    /** The Following tab. Nothing to list until following is added. */
+    /** The Following tab: the people the user follows, each with an Unfollow button. */
     @GetMapping("/discover/following")
-    public String discoverFollowing(Model model) {
+    public String discoverFollowing(Model model, Principal user) {
+        model.addAttribute("followingProfiles", follows.followingProfiles(user.getName()));
         return discoverTab("following", model);
     }
 

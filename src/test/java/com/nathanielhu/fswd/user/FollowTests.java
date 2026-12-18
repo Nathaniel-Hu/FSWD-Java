@@ -161,13 +161,101 @@ class FollowTests {
     }
 
     @Test
-    void followAndUnfollowButtonsAreOnlyOnTheFeedTab() throws Exception {
+    void theFollowingTabListsThePeopleTheUserFollowsWithAnUnfollowButtonOnEachCard() throws Exception {
+        follow("alice", "carol");
         follow("alice", "bob");
 
-        for (String path : new String[] { "/discover/followers", "/discover/following" }) {
+        mockMvc.perform(get("/discover/following").with(user("alice")))
+                .andExpect(status().isOk())
+                // By username, each with its tags and its own Unfollow button
+                .andExpect(content().string(stringContainsInOrder(
+                        "<dd>bob</dd>", "<li>Java</li>", UNFOLLOW_BOB, "name=\"username\" value=\"bob\"",
+                        "name=\"tab\" value=\"following\"", ">Unfollow</button>",
+                        "<dd>carol</dd>", "<li>Java</li>", UNFOLLOW_BOB, "name=\"username\" value=\"carol\"",
+                        ">Unfollow</button>")))
+                .andExpect(content().string(not(containsString("<dd>alice</dd>"))))
+                .andExpect(content().string(not(containsString(FOLLOW_BOB))))
+                .andExpect(content().string(not(containsString("You aren't following anyone yet."))));
+    }
+
+    @Test
+    void unfollowingOnTheFollowingTabComesBackToIt() throws Exception {
+        follow("alice", "bob");
+        follow("alice", "carol");
+
+        mockMvc.perform(post("/discover/unfollow").with(user("alice")).with(csrf())
+                .param("username", "bob").param("tab", "following"))
+                .andExpect(redirectedUrl("/discover/following"));
+
+        assertThat(follows.followedBy("alice")).containsExactly("carol");
+        mockMvc.perform(get("/discover/following").with(user("alice")))
+                .andExpect(content().string(not(containsString("<dd>bob</dd>"))))
+                .andExpect(content().string(containsString("<dd>carol</dd>")));
+        // Anything else for tab is the feed
+        unfollow("alice", "carol").andExpect(redirectedUrl("/discover#profile-carol"));
+    }
+
+    @Test
+    void theFollowingTabListsEveryoneFollowedEvenWithNothingButAUsername() throws Exception {
+        // Not listed in the feed (no tag), but alice followed them
+        repository.saveAndFlush(new UserAccount("erin", "{noop}unused", Role.USER));
+        follow("alice", "erin");
+
+        mockMvc.perform(get("/discover").with(user("bob")))
+                .andExpect(content().string(not(containsString("<dd>erin</dd>"))));
+        mockMvc.perform(get("/discover/following").with(user("alice")))
+                .andExpect(content().string(containsString("<dd>erin</dd>")));
+    }
+
+    @Test
+    void theFollowingTabSaysWhenNobodyIsFollowed() throws Exception {
+        mockMvc.perform(get("/discover/following").with(user("alice")))
+                .andExpect(content().string(containsString("You aren't following anyone yet.")))
+                .andExpect(content().string(not(containsString(UNFOLLOW_BOB))));
+    }
+
+    @Test
+    void theFollowersTabListsThePeopleWhoFollowTheUserWithoutAnyButtons() throws Exception {
+        follow("carol", "alice");
+        follow("bob", "alice");
+        follow("alice", "bob"); // Alice follows bob back; that doesn't make carol a follower of bob's
+
+        mockMvc.perform(get("/discover/followers").with(user("alice")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(stringContainsInOrder(
+                        "<h2>Followers</h2>", "<dd>bob</dd>", "<li>Java</li>", "<dd>carol</dd>")))
+                .andExpect(content().string(not(containsString("<dd>alice</dd>"))))
+                .andExpect(content().string(not(containsString(FOLLOW_BOB))))
+                .andExpect(content().string(not(containsString(UNFOLLOW_BOB))))
+                .andExpect(content().string(not(containsString("Nobody follows you yet."))));
+        mockMvc.perform(get("/discover/followers").with(user("bob")))
+                .andExpect(content().string(containsString("<dd>alice</dd>")))
+                .andExpect(content().string(not(containsString("<dd>carol</dd>"))));
+    }
+
+    @Test
+    void theFollowersTabSaysWhenNobodyFollowsTheUser() throws Exception {
+        follow("alice", "bob"); // Following someone doesn't give alice any followers
+
+        mockMvc.perform(get("/discover/followers").with(user("alice")))
+                .andExpect(content().string(containsString("Nobody follows you yet.")))
+                .andExpect(content().string(not(containsString("<dd>bob</dd>"))));
+    }
+
+    @Test
+    void privateDetailsAreLeftOutOfFollowersAndFollowingToo() throws Exception {
+        var bob = repository.findByUsername("bob").orElseThrow();
+        bob.setTagsPrivate(true);
+        bob.setProfile(new ProfileForm("Bobby", "Builder", null, null, null, false, true, false, false, false, true));
+        repository.saveAndFlush(bob);
+        follow("alice", "bob");
+        follow("bob", "alice"); // So bob is both followed and a follower
+
+        for (String path : new String[] { "/discover/following", "/discover/followers" }) {
             mockMvc.perform(get(path).with(user("alice")))
-                    .andExpect(content().string(not(containsString(FOLLOW_BOB))))
-                    .andExpect(content().string(not(containsString(UNFOLLOW_BOB))));
+                    .andExpect(content().string(containsString("<dd>Bobby</dd>")))
+                    .andExpect(content().string(not(containsString("Builder"))))
+                    .andExpect(content().string(not(containsString("<dt>Tags</dt>"))));
         }
     }
 }
