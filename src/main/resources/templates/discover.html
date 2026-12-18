@@ -4,7 +4,8 @@
     They're PublicProfiles, so fields marked "Make private" are already left out.
     The tabs (Feed, Followers, Following) are links to their own URLs; tab says which one is open
     (see PageController). Followers and Following list people with the same cards as the feed;
-    Following has an Unfollow button on each.
+    Following has an Unfollow button on each. Every card but "My Profile" has a Block button,
+    which does nothing yet.
 -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
     <head th:replace="~{fragments/layout :: head(${page.pageTitle})}"></head>
@@ -30,6 +31,9 @@
                 <ul class="profile-list" th:unless="${followerProfiles.isEmpty()}">
                     <li class="profile-card" th:each="follower : ${followerProfiles}">
                         <dl th:replace="~{fragments/profile-details :: details(${follower})}"></dl>
+                        <div class="card-actions">
+                            <button th:replace="~{fragments/profile-details :: blockButton(${follower})}"></button>
+                        </div>
                     </li>
                 </ul>
                 <p class="profiles-empty" th:if="${followerProfiles.isEmpty()}">Nobody follows you yet.</p>
@@ -40,12 +44,15 @@
                 <ul class="profile-list" th:unless="${followingProfiles.isEmpty()}">
                     <li class="profile-card" th:each="person : ${followingProfiles}">
                         <dl th:replace="~{fragments/profile-details :: details(${person})}"></dl>
-                        <form class="follow-form" method="post" th:action="@{/discover/unfollow}">
-                            <input type="hidden" name="username" th:value="${person.username}">
-                            <input type="hidden" name="tab" value="following">
-                            <button type="submit" class="button"
-                                    th:attr="aria-label=|Unfollow ${person.username}|">Unfollow</button>
-                        </form>
+                        <div class="card-actions">
+                            <form method="post" th:action="@{/discover/unfollow}">
+                                <input type="hidden" name="username" th:value="${person.username}">
+                                <input type="hidden" name="tab" value="following">
+                                <button type="submit" class="button"
+                                        th:attr="aria-label=|Unfollow ${person.username}|">Unfollow</button>
+                            </form>
+                            <button th:replace="~{fragments/profile-details :: blockButton(${person})}"></button>
+                        </div>
                     </li>
                 </ul>
                 <p class="profiles-empty" th:if="${followingProfiles.isEmpty()}">
@@ -72,13 +79,16 @@
                         th:with="isFollowed=${followed.contains(other.username)}">
                         <dl th:replace="~{fragments/profile-details :: details(${other})}"></dl>
                         <!-- Follow becomes Unfollow once followed; each is a POST of this card's username -->
-                        <form class="follow-form" method="post"
-                              th:action="${isFollowed} ? @{/discover/unfollow} : @{/discover/follow}">
-                            <input type="hidden" name="username" th:value="${other.username}">
-                            <button type="submit" th:classappend="${isFollowed} ? '' : 'button-primary'" class="button"
-                                    th:text="${isFollowed} ? 'Unfollow' : 'Follow'"
-                                    th:attr="aria-label=${(isFollowed ? 'Unfollow ' : 'Follow ') + other.username}">Follow</button>
-                        </form>
+                        <div class="card-actions">
+                            <form method="post"
+                                  th:action="${isFollowed} ? @{/discover/unfollow} : @{/discover/follow}">
+                                <input type="hidden" name="username" th:value="${other.username}">
+                                <button type="submit" th:classappend="${isFollowed} ? '' : 'button-primary'" class="button"
+                                        th:text="${isFollowed} ? 'Unfollow' : 'Follow'"
+                                        th:attr="aria-label=${(isFollowed ? 'Unfollow ' : 'Follow ') + other.username}">Follow</button>
+                            </form>
+                            <button th:replace="~{fragments/profile-details :: blockButton(${other})}"></button>
+                        </div>
                     </li>
                 </ul>
                 <p class="profiles-empty" th:if="${otherProfiles.isEmpty()}">Nobody else is sharing their profile yet.</p>

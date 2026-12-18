@@ -389,8 +389,16 @@ main {
     margin: 0 0 0.75rem;
 }
 
-.follow-form {
+/* The buttons at the bottom of a profile card, like Follow and Block */
+.card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
     margin: 1rem 0 0;
+}
+
+.card-actions form {
+    margin: 0;
 }
 
 .profile-card-note {
