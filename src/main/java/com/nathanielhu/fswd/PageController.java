@@ -1,7 +1,9 @@
 package com.nathanielhu.fswd;
 
 import java.security.Principal;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -16,7 +18,9 @@ import com.nathanielhu.fswd.comment.CommentService;
 import com.nathanielhu.fswd.content.PagesProperties;
 import com.nathanielhu.fswd.limits.AttemptLimits;
 import com.nathanielhu.fswd.scripture.ScriptureService;
+import com.nathanielhu.fswd.user.BlockService;
 import com.nathanielhu.fswd.user.FollowService;
+import com.nathanielhu.fswd.user.PublicProfile;
 import com.nathanielhu.fswd.user.UserAccountService;
 
 /**
@@ -33,16 +37,19 @@ public class PageController {
     private final CommentService comments;
     private final UserAccountService accounts;
     private final FollowService follows;
+    private final BlockService blocks;
     private final AttemptLimits limits;
 
     public PageController(PagesProperties pages, ScriptureService scriptures, BlogPostService posts,
-            CommentService comments, UserAccountService accounts, FollowService follows, AttemptLimits limits) {
+            CommentService comments, UserAccountService accounts, FollowService follows, BlockService blocks,
+            AttemptLimits limits) {
         this.pages = pages;
         this.scriptures = scriptures;
         this.posts = posts;
         this.comments = comments;
         this.accounts = accounts;
         this.follows = follows;
+        this.blocks = blocks;
         this.limits = limits;
     }
 
@@ -96,7 +103,7 @@ public class PageController {
     @GetMapping("/discover")
     public String discover(Model model, Principal user) {
         model.addAttribute("myProfile", accounts.publicProfile(user.getName()));
-        model.addAttribute("otherProfiles", accounts.otherPublicProfiles(user.getName()));
+        model.addAttribute("otherProfiles", withoutBlocked(accounts.otherPublicProfiles(user.getName()), user));
         model.addAttribute("followed", follows.followedBy(user.getName()));
         return discoverTab("feed", model);
     }
@@ -116,7 +123,7 @@ public class PageController {
     public String unfollow(@RequestParam String username, @RequestParam(required = false) String tab,
             Principal user) {
         follows.unfollow(user.getName(), username);
-        return "following".equals(tab) ? "redirect:/discover/following" : backToCard(username);
+        return "following".equals(tab) ? "redirect:" + tabPath(tab) : backToCard(username);
     }
 
     // Back to the feed, scrolled to the card whose button was pressed. The username comes from the request,
@@ -129,21 +136,55 @@ public class PageController {
     /** The Followers tab: the people who follow the user. */
     @GetMapping("/discover/followers")
     public String discoverFollowers(Model model, Principal user) {
-        model.addAttribute("followerProfiles", follows.followerProfiles(user.getName()));
+        model.addAttribute("followerProfiles", withoutBlocked(follows.followerProfiles(user.getName()), user));
         return discoverTab("followers", model);
     }
 
     /** The Following tab: the people the user follows, each with an Unfollow button. */
     @GetMapping("/discover/following")
     public String discoverFollowing(Model model, Principal user) {
-        model.addAttribute("followingProfiles", follows.followingProfiles(user.getName()));
+        model.addAttribute("followingProfiles", withoutBlocked(follows.followingProfiles(user.getName()), user));
         return discoverTab("following", model);
     }
 
-    /** The Blocked tab. Nothing to list until blocking is added. */
+    /** The Blocked tab: the people the user has blocked, each with an Unblock button. */
     @GetMapping("/discover/blocked")
-    public String discoverBlocked(Model model) {
+    public String discoverBlocked(Model model, Principal user) {
+        model.addAttribute("blockedProfiles", blocks.blockedProfiles(user.getName()));
         return discoverTab("blocked", model);
+    }
+
+    /**
+     * The Block button on a profile card. The card is gone from its tab afterwards (the person is on
+     * the Blocked tab now), so it goes back to the tab it came from, which is in {@code tab}.
+     */
+    @PostMapping("/discover/block")
+    public String block(@RequestParam String username, @RequestParam(required = false) String tab,
+            Principal user) {
+        blocks.block(user.getName(), username);
+        return "redirect:" + tabPath(tab);
+    }
+
+    /** The Unblock button on the Blocked tab. */
+    @PostMapping("/discover/unblock")
+    public String unblock(@RequestParam String username, Principal user) {
+        blocks.unblock(user.getName(), username);
+        return "redirect:/discover/blocked";
+    }
+
+    // The address of a tab to go back to. tab comes from the request, so anything unknown is the feed.
+    private static String tabPath(String tab) {
+        return switch (tab == null ? "" : tab) {
+            case "followers" -> "/discover/followers";
+            case "following" -> "/discover/following";
+            default -> "/discover";
+        };
+    }
+
+    // People the user has blocked are on the Blocked tab, so they're left out of the other tabs
+    private List<PublicProfile> withoutBlocked(List<PublicProfile> profiles, Principal user) {
+        Set<String> blocked = blocks.blockedBy(user.getName());
+        return profiles.stream().filter(profile -> !blocked.contains(profile.username())).toList();
     }
 
     // tab is "feed", "followers", "following" or "blocked": the template shows that tab's content and marks its link

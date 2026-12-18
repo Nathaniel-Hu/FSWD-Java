@@ -17,10 +17,12 @@ public class FollowService {
 
     private final FollowRepository follows;
     private final UserAccountRepository accounts;
+    private final BlockRepository blocks;
 
-    public FollowService(FollowRepository follows, UserAccountRepository accounts) {
+    public FollowService(FollowRepository follows, UserAccountRepository accounts, BlockRepository blocks) {
         this.follows = follows;
         this.accounts = accounts;
+        this.blocks = blocks;
     }
 
     /** The usernames the user follows. */
@@ -44,12 +46,13 @@ public class FollowService {
     }
 
     /**
-     * Makes the user follow someone else. Nobody can follow themselves, or an account that
-     * doesn't exist (or isn't confirmed yet, so isn't listed): those are ignored.
+     * Makes the user follow someone else. Nobody can follow themselves, someone they've blocked,
+     * or an account that doesn't exist (or isn't confirmed yet, so isn't listed): those are ignored.
      */
     public void follow(String username, String toFollow) {
         String target = UserAccount.normalize(toFollow);
-        if (target.equals(username) || follows.existsByFollowerUsernameAndFollowedUsername(username, target)) {
+        if (target.equals(username) || follows.existsByFollowerUsernameAndFollowedUsername(username, target)
+                || blocks.existsByBlockerUsernameAndBlockedUsername(username, target)) {
             return;
         }
         UserAccount follower = accounts.findByUsername(username).orElse(null);

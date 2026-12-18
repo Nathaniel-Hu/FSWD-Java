@@ -4,8 +4,8 @@
     They're PublicProfiles, so fields marked "Make private" are already left out.
     The tabs (Feed, Followers, Following, Blocked) are links to their own URLs; tab says which one is open
     (see PageController). Followers and Following list people with the same cards as the feed;
-    Following has an Unfollow button on each. Every card but "My Profile" has a Block button,
-    which does nothing yet.
+    Following has an Unfollow button on each. Every card but "My Profile" has a Block button, and the people blocked
+    are listed on Blocked, each with an Unblock button, instead of on the other tabs.
 -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
     <head th:replace="~{fragments/layout :: head(${page.pageTitle})}"></head>
@@ -33,7 +33,7 @@
                     <li class="profile-card" th:each="follower : ${followerProfiles}">
                         <dl th:replace="~{fragments/profile-details :: details(${follower})}"></dl>
                         <div class="card-actions">
-                            <button th:replace="~{fragments/profile-details :: blockButton(${follower})}"></button>
+                            <form th:replace="~{fragments/profile-details :: blockForm(${follower}, 'followers')}"></form>
                         </div>
                     </li>
                 </ul>
@@ -52,7 +52,7 @@
                                 <button type="submit" class="button"
                                         th:attr="aria-label=|Unfollow ${person.username}|">Unfollow</button>
                             </form>
-                            <button th:replace="~{fragments/profile-details :: blockButton(${person})}"></button>
+                            <form th:replace="~{fragments/profile-details :: blockForm(${person}, 'following')}"></form>
                         </div>
                     </li>
                 </ul>
@@ -63,7 +63,20 @@
 
             <section th:if="${tab == 'blocked'}">
                 <h2>Blocked</h2>
-                <p class="profiles-empty">The people you block will be shown here.</p>
+                <p>People you block are left out of your Feed, Followers and Following.</p>
+                <ul class="profile-list" th:unless="${blockedProfiles.isEmpty()}">
+                    <li class="profile-card" th:each="person : ${blockedProfiles}">
+                        <dl th:replace="~{fragments/profile-details :: details(${person})}"></dl>
+                        <div class="card-actions">
+                            <form method="post" th:action="@{/discover/unblock}">
+                                <input type="hidden" name="username" th:value="${person.username}">
+                                <button type="submit" class="button button-warning"
+                                        th:attr="aria-label=|Unblock ${person.username}|">Unblock</button>
+                            </form>
+                        </div>
+                    </li>
+                </ul>
+                <p class="profiles-empty" th:if="${blockedProfiles.isEmpty()}">You haven't blocked anyone.</p>
             </section>
 
             <th:block th:if="${tab == 'feed'}">
@@ -93,7 +106,7 @@
                                         th:text="${isFollowed} ? 'Unfollow' : 'Follow'"
                                         th:attr="aria-label=${(isFollowed ? 'Unfollow ' : 'Follow ') + other.username}">Follow</button>
                             </form>
-                            <button th:replace="~{fragments/profile-details :: blockButton(${other})}"></button>
+                            <form th:replace="~{fragments/profile-details :: blockForm(${other}, 'feed')}"></form>
                         </div>
                     </li>
                 </ul>
