@@ -140,7 +140,13 @@ public class PageController {
         return discoverTab("following", model);
     }
 
-    // tab is "feed", "followers" or "following": the template shows that tab's content and marks its link
+    /** The Blocked tab. Nothing to list until blocking is added. */
+    @GetMapping("/discover/blocked")
+    public String discoverBlocked(Model model) {
+        return discoverTab("blocked", model);
+    }
+
+    // tab is "feed", "followers", "following" or "blocked": the template shows that tab's content and marks its link
     private String discoverTab(String tab, Model model) {
         model.addAttribute("page", pages.discover());
         model.addAttribute("tab", tab);

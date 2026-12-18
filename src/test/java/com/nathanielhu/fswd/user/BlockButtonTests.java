@@ -96,7 +96,8 @@ class BlockButtonTests {
         String html = mockMvc.perform(get("/discover").with(user("alice"))).andReturn().getResponse()
                 .getContentAsString();
 
-        assertThat(html).doesNotContain("/discover/block").doesNotContain("/block");
+        // The Blocked tab link (/discover/blocked) is fine; a form that blocks someone is not
+        assertThat(html).doesNotContainPattern("action=\"[^\"]*block");
         // Nothing on the server to receive it either
         mockMvc.perform(post("/discover/block").with(user("alice")).with(csrf()).param("username", "bob"))
                 .andExpect(status().is4xxClientError());

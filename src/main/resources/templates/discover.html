@@ -2,7 +2,7 @@
 <!--
     Heading and intro come from src/main/resources/discover.yml; the profiles come from the database.
     They're PublicProfiles, so fields marked "Make private" are already left out.
-    The tabs (Feed, Followers, Following) are links to their own URLs; tab says which one is open
+    The tabs (Feed, Followers, Following, Blocked) are links to their own URLs; tab says which one is open
     (see PageController). Followers and Following list people with the same cards as the feed;
     Following has an Unfollow button on each. Every card but "My Profile" has a Block button,
     which does nothing yet.
@@ -23,6 +23,7 @@
                     <li><a th:href="@{/discover}" th:aria-current="${tab == 'feed'} ? 'page'">Feed</a></li>
                     <li><a th:href="@{/discover/followers}" th:aria-current="${tab == 'followers'} ? 'page'">Followers</a></li>
                     <li><a th:href="@{/discover/following}" th:aria-current="${tab == 'following'} ? 'page'">Following</a></li>
+                    <li><a th:href="@{/discover/blocked}" th:aria-current="${tab == 'blocked'} ? 'page'">Blocked</a></li>
                 </ul>
             </nav>
 
@@ -58,6 +59,11 @@
                 <p class="profiles-empty" th:if="${followingProfiles.isEmpty()}">
                     You aren't following anyone yet. Find people in the <a th:href="@{/discover}">Feed</a>.
                 </p>
+            </section>
+
+            <section th:if="${tab == 'blocked'}">
+                <h2>Blocked</h2>
+                <p class="profiles-empty">The people you block will be shown here.</p>
             </section>
 
             <th:block th:if="${tab == 'feed'}">

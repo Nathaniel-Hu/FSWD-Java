@@ -149,8 +149,9 @@ class PageControllerTests {
         var feed = "<a href=\"/discover\" aria-current=\"page\">Feed</a>";
         var followers = "<a href=\"/discover/followers\" aria-current=\"page\">Followers</a>";
         var following = "<a href=\"/discover/following\" aria-current=\"page\">Following</a>";
+        var blocked = "<a href=\"/discover/blocked\" aria-current=\"page\">Blocked</a>";
         var tabs = Map.of("/discover", feed, "/discover/followers", followers,
-                "/discover/following", following);
+                "/discover/following", following, "/discover/blocked", blocked);
         for (var tab : tabs.entrySet()) {
             var result = mockMvc.perform(get(tab.getKey()).with(user("test-admin").roles("ADMIN")))
                     .andExpect(status().isOk())
@@ -172,7 +173,7 @@ class PageControllerTests {
         mockMvc.perform(get("/discover").with(user("test-admin").roles("ADMIN")))
                 .andExpect(content().string(containsString("<h2>My Profile</h2>")))
                 .andExpect(content().string(containsString("<h2>Other People</h2>")));
-        for (String path : new String[] { "/discover/followers", "/discover/following" }) {
+        for (String path : new String[] { "/discover/followers", "/discover/following", "/discover/blocked" }) {
             mockMvc.perform(get(path).with(user("test-admin").roles("ADMIN")))
                     .andExpect(content().string(not(containsString("<h2>My Profile</h2>"))))
                     .andExpect(content().string(not(containsString("<h2>Other People</h2>"))));
@@ -181,11 +182,15 @@ class PageControllerTests {
                 .andExpect(content().string(containsString("<h2>Followers</h2>")));
         mockMvc.perform(get("/discover/following").with(user("test-admin").roles("ADMIN")))
                 .andExpect(content().string(containsString("<h2>Following</h2>")));
+        mockMvc.perform(get("/discover/blocked").with(user("test-admin").roles("ADMIN")))
+                .andExpect(content().string(containsString("<h2>Blocked</h2>")))
+                .andExpect(content().string(containsString("The people you block will be shown here.")))
+                .andExpect(content().string(not(containsString("class=\"profile-card\""))));
     }
 
     @Test
     void discoverTabsNeedALogin() throws Exception {
-        for (String path : new String[] { "/discover/followers", "/discover/following" }) {
+        for (String path : new String[] { "/discover/followers", "/discover/following", "/discover/blocked" }) {
             mockMvc.perform(get(path).accept(MediaType.TEXT_HTML)).andExpect(redirectedUrl("/login"));
         }
     }
