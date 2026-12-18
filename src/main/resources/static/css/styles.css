@@ -310,6 +310,34 @@ main {
 
 /* ---------- Discover page ---------- */
 
+/* Feed, Followers and Following: links to their own pages, like a small version of the nav bar */
+.discover-tabs ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin: 1rem 0 0;
+    padding: 0 0 0.5rem;
+    list-style: none;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.discover-tabs a {
+    display: block;
+    padding: 0.35rem 0.9rem;
+    border-radius: 6px;
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.discover-tabs a:hover {
+    background-color: var(--color-nav-hover);
+}
+
+.discover-tabs a[aria-current="page"] {
+    font-weight: 600;
+    color: var(--color-link);
+}
+
 /* Has the page's background, so the list doesn't show around the card while scrolling under it */
 .my-profile {
     padding: 1rem 0;

@@ -2,6 +2,8 @@
 <!--
     Heading and intro come from src/main/resources/discover.yml; the profiles come from the database.
     They're PublicProfiles, so fields marked "Make private" are already left out.
+    The tabs (Feed, Followers, Following) are links to their own URLs; tab says which one is open
+    (see PageController). Followers and Following are still empty.
 -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
     <head th:replace="~{fragments/layout :: head(${page.pageTitle})}"></head>
@@ -14,6 +16,25 @@
                 Intro text.
             </p>
 
+            <nav class="discover-tabs" aria-label="Discover sections">
+                <ul>
+                    <li><a th:href="@{/discover}" th:aria-current="${tab == 'feed'} ? 'page'">Feed</a></li>
+                    <li><a th:href="@{/discover/followers}" th:aria-current="${tab == 'followers'} ? 'page'">Followers</a></li>
+                    <li><a th:href="@{/discover/following}" th:aria-current="${tab == 'following'} ? 'page'">Following</a></li>
+                </ul>
+            </nav>
+
+            <section th:if="${tab == 'followers'}">
+                <h2>Followers</h2>
+                <p class="profiles-empty">The people who follow you will be shown here.</p>
+            </section>
+
+            <section th:if="${tab == 'following'}">
+                <h2>Following</h2>
+                <p class="profiles-empty">The people you follow will be shown here.</p>
+            </section>
+
+            <th:block th:if="${tab == 'feed'}">
             <!-- Stays in view while the list below scrolls; js/discover.js measures the nav bar for it -->
             <div class="my-profile">
                 <section class="profile-card">
@@ -34,6 +55,7 @@
                 </ul>
                 <p class="profiles-empty" th:if="${otherProfiles.isEmpty()}">Nobody else is sharing their profile yet.</p>
             </section>
+            </th:block>
         </main>
 
         <footer th:replace="~{fragments/layout :: footer}"></footer>

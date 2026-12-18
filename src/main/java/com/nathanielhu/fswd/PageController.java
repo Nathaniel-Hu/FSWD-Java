@@ -85,14 +85,32 @@ public class PageController {
     }
 
     /**
-     * Only for logged-in users (see SecurityConfig). Shows their own and other people's profiles,
-     * without the private fields.
+     * Only for logged-in users (see SecurityConfig). The Feed tab shows their own and other people's
+     * profiles, without the private fields.
      */
     @GetMapping("/discover")
     public String discover(Model model, Principal user) {
-        model.addAttribute("page", pages.discover());
         model.addAttribute("myProfile", accounts.publicProfile(user.getName()));
         model.addAttribute("otherProfiles", accounts.otherPublicProfiles(user.getName()));
+        return discoverTab("feed", model);
+    }
+
+    /** The Followers tab. Nothing to list until following is added. */
+    @GetMapping("/discover/followers")
+    public String discoverFollowers(Model model) {
+        return discoverTab("followers", model);
+    }
+
+    /** The Following tab. Nothing to list until following is added. */
+    @GetMapping("/discover/following")
+    public String discoverFollowing(Model model) {
+        return discoverTab("following", model);
+    }
+
+    // tab is "feed", "followers" or "following": the template shows that tab's content and marks its link
+    private String discoverTab(String tab, Model model) {
+        model.addAttribute("page", pages.discover());
+        model.addAttribute("tab", tab);
         return "discover";
     }
 
