@@ -203,13 +203,58 @@ class TagTests {
     }
 
     @Test
-    void tagsAreOnlyShownOnMyAccountForNow() throws Exception {
+    void publicTagsAreShownOnTheProfileCardInOrderToTheUserAndToOthers() throws Exception {
         add("alice", "Spring Boot");
+        add("alice", "Java");
 
-        mockMvc.perform(get("/discover").with(user("alice")))
-                .andExpect(content().string(not(containsString("Spring Boot"))));
+        for (String viewer : List.of("alice", "bob")) {
+            mockMvc.perform(get("/discover").with(user(viewer)))
+                    .andExpect(content().string(stringContainsInOrder(
+                            "<dd>alice</dd>", "<dt>Tags</dt>", "<li>Spring Boot</li>", "<li>Java</li>")));
+        }
+    }
+
+    @Test
+    void privateTagsAreShownToNobodyOnTheProfileCards() throws Exception {
+        add("alice", "Spring Boot");
+        setPrivacy("alice", true);
+
+        for (String viewer : List.of("alice", "bob")) {
+            mockMvc.perform(get("/discover").with(user(viewer)))
+                    .andExpect(content().string(not(containsString("Spring Boot"))))
+                    .andExpect(content().string(not(containsString("<dt>Tags</dt>"))));
+        }
+
+        setPrivacy("alice", false);
         mockMvc.perform(get("/discover").with(user("bob")))
-                .andExpect(content().string(not(containsString("Spring Boot"))));
+                .andExpect(content().string(containsString("<li>Spring Boot</li>")));
+    }
+
+    @Test
+    void aUserWithoutTagsHasNoTagsRow() throws Exception {
+        mockMvc.perform(get("/discover").with(user("alice")))
+                .andExpect(content().string(not(containsString("<dt>Tags</dt>"))));
+    }
+
+    @Test
+    void tagsAloneAreEnoughToBeListedForOthers() throws Exception {
+        mockMvc.perform(get("/discover").with(user("bob")))
+                .andExpect(content().string(not(containsString("<li class=\"profile-card\""))));
+
+        add("alice", "Java");
+        mockMvc.perform(get("/discover").with(user("bob")))
+                .andExpect(content().string(containsString("<li class=\"profile-card\"")));
+    }
+
+    @Test
+    void tagsAreEscapedOnTheProfileCard() throws Exception {
+        // Tags can't have markup (see TagForm), but the page shouldn't rely on that alone
+        UserAccount account = repository.findByUsername("alice").orElseThrow();
+        account.addTag("<b>x</b>");
+        repository.saveAndFlush(account);
+
+        mockMvc.perform(get("/discover").with(user("bob")))
+                .andExpect(content().string(containsString("<li>&lt;b&gt;x&lt;/b&gt;</li>")));
     }
 
     // Like a browser: the checkbox is only sent when it's ticked

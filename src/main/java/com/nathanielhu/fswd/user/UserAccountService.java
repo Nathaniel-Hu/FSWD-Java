@@ -88,6 +88,7 @@ public class UserAccountService implements UserDetailsService {
     }
 
     /** What other people may see of this user: nothing marked "Make private". */
+    @Transactional(readOnly = true) // The tags are only read while the transaction is open
     public PublicProfile publicProfile(String username) {
         return PublicProfile.of(find(username));
     }
@@ -96,6 +97,7 @@ public class UserAccountService implements UserDetailsService {
      * Everyone else's public profile, by username. People who filled in nothing, or made it all
      * private, are left out: having an account isn't a reason to be listed.
      */
+    @Transactional(readOnly = true)
     public List<PublicProfile> otherPublicProfiles(String username) {
         return repository.findByAwaitingConfirmationFalseOrderByUsername().stream()
                 .filter(account -> !account.getUsername().equals(username))

@@ -27,6 +27,14 @@
                 <dd><a th:href="${person.githubUrl}" target="_blank" rel="noopener"
                        th:text="${#strings.substringAfter(person.githubUrl, '://')}">github.com/your-name</a></dd>
             </th:block>
+            <th:block th:if="${!person.tags.isEmpty()}">
+                <dt>Tags</dt>
+                <dd>
+                    <ul class="tag-chips">
+                        <li th:each="tag : ${person.tags}" th:text="${tag}">Spring Boot</li>
+                    </ul>
+                </dd>
+            </th:block>
         </dl>
     </body>
 </html>

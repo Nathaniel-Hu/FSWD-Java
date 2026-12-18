@@ -1,15 +1,16 @@
 package com.nathanielhu.fswd.user;
 
+import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
  * The part of a user's profile that other people may see. Fields that are empty or marked
- * "Make private" are null. Pages that show profiles should use this instead of UserAccount, so
- * private fields never reach them.
+ * "Make private" are null, or an empty list for the tags. Pages that show profiles should use this
+ * instead of UserAccount, so private fields never reach them.
  */
 public record PublicProfile(String username, String firstName, String lastName, String email,
-        String location, String linkedinUrl, String githubUrl) {
+        String location, String linkedinUrl, String githubUrl, List<String> tags) {
 
     static PublicProfile of(UserAccount account) {
         return new PublicProfile(account.getUsername(),
@@ -18,7 +19,9 @@ public record PublicProfile(String username, String firstName, String lastName, 
                 account.isEmailPrivate() ? null : account.getEmail(),
                 account.isLocationPrivate() ? null : account.getLocation(),
                 account.isLinkedinPrivate() ? null : account.getLinkedinUrl(),
-                account.isGithubPrivate() ? null : account.getGithubUrl());
+                account.isGithubPrivate() ? null : account.getGithubUrl(),
+                // A copy, read now: the account's own list is only readable inside a transaction
+                account.isTagsPrivate() ? List.of() : List.copyOf(account.getTags()));
     }
 
     /** First and last name, or just the one that can be shown. Null if neither can. */
@@ -31,6 +34,7 @@ public record PublicProfile(String username, String firstName, String lastName, 
 
     /** Whether there's anything to show besides the username. */
     boolean hasDetails() {
-        return name() != null || email != null || location != null || linkedinUrl != null || githubUrl != null;
+        return name() != null || email != null || location != null || linkedinUrl != null || githubUrl != null
+                || !tags.isEmpty();
     }
 }
