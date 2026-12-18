@@ -85,6 +85,13 @@ public class AccountController {
         return "redirect:/account?tagDeleted#tags";
     }
 
+    // Browsers only send a ticked checkbox, so a missing tagsPrivate means the tags are public
+    @PostMapping("/account/tags/privacy")
+    public String saveTagsPrivacy(@RequestParam(defaultValue = "false") boolean tagsPrivate, Principal user) {
+        accounts.updateTagsPrivate(user.getName(), tagsPrivate);
+        return "redirect:/account?tagsPrivacySaved#tags";
+    }
+
     private String afterTagChange(TagResult result, String doneParameter, Model model, Principal user,
             String oldTag, String tag) {
         return switch (result) {
@@ -176,6 +183,7 @@ public class AccountController {
             model.addAttribute("profileForm", ProfileForm.of(account));
         }
         model.addAttribute("tags", accounts.tags(user.getName()));
+        model.addAttribute("tagsPrivate", account.isTagsPrivate());
         model.addAttribute("tagsMax", UserAccount.TAGS_MAX);
         model.addAttribute("tagMax", UserAccount.TAG_MAX);
         model.addAttribute("page", pages.account());

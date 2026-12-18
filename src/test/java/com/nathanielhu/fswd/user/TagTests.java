@@ -2,6 +2,7 @@ package com.nathanielhu.fswd.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.stringContainsInOrder;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -16,6 +17,7 @@ import java.util.List;
 
 import jakarta.persistence.EntityManager;
 
+import org.hamcrest.Matcher;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -33,6 +35,10 @@ import org.springframework.transaction.annotation.Transactional;
 @AutoConfigureMockMvc
 @Transactional // Accounts created by a test are removed afterwards
 class TagTests {
+
+    // The tag privacy checkbox, ticked
+    private static final Matcher<String> CHECKED_TAGS_PRIVATE =
+            matchesPattern("(?s).*name=\"tagsPrivate\"[^>]* checked=\"checked\".*");
 
     @Autowired
     private MockMvc mockMvc;
@@ -197,13 +203,111 @@ class TagTests {
     }
 
     @Test
-    void tagsAreOnlyShownOnMyAccountForNow() throws Exception {
+    void publicTagsAreShownOnTheProfileCardInOrderToTheUserAndToOthers() throws Exception {
         add("alice", "Spring Boot");
+        add("alice", "Java");
 
-        mockMvc.perform(get("/discover").with(user("alice")))
-                .andExpect(content().string(not(containsString("Spring Boot"))));
+        for (String viewer : List.of("alice", "bob")) {
+            mockMvc.perform(get("/discover").with(user(viewer)))
+                    .andExpect(content().string(stringContainsInOrder(
+                            "<dd>alice</dd>", "<dt>Tags</dt>", "<li>Spring Boot</li>", "<li>Java</li>")));
+        }
+    }
+
+    @Test
+    void privateTagsAreShownToNobodyOnTheProfileCards() throws Exception {
+        add("alice", "Spring Boot");
+        setPrivacy("alice", true);
+
+        for (String viewer : List.of("alice", "bob")) {
+            mockMvc.perform(get("/discover").with(user(viewer)))
+                    .andExpect(content().string(not(containsString("Spring Boot"))))
+                    .andExpect(content().string(not(containsString("<dt>Tags</dt>"))));
+        }
+
+        setPrivacy("alice", false);
         mockMvc.perform(get("/discover").with(user("bob")))
-                .andExpect(content().string(not(containsString("Spring Boot"))));
+                .andExpect(content().string(containsString("<li>Spring Boot</li>")));
+    }
+
+    @Test
+    void aUserWithoutTagsHasNoTagsRow() throws Exception {
+        mockMvc.perform(get("/discover").with(user("alice")))
+                .andExpect(content().string(not(containsString("<dt>Tags</dt>"))));
+    }
+
+    @Test
+    void tagsAloneAreEnoughToBeListedForOthers() throws Exception {
+        mockMvc.perform(get("/discover").with(user("bob")))
+                .andExpect(content().string(not(containsString("<li class=\"profile-card\""))));
+
+        add("alice", "Java");
+        mockMvc.perform(get("/discover").with(user("bob")))
+                .andExpect(content().string(containsString("<li class=\"profile-card\"")));
+    }
+
+    @Test
+    void tagsAreEscapedOnTheProfileCard() throws Exception {
+        // Tags can't have markup (see TagForm), but the page shouldn't rely on that alone
+        UserAccount account = repository.findByUsername("alice").orElseThrow();
+        account.addTag("<b>x</b>");
+        repository.saveAndFlush(account);
+
+        mockMvc.perform(get("/discover").with(user("bob")))
+                .andExpect(content().string(containsString("<li>&lt;b&gt;x&lt;/b&gt;</li>")));
+    }
+
+    // Like a browser: the checkbox is only sent when it's ticked
+    private ResultActions setPrivacy(String username, boolean ticked) throws Exception {
+        var request = post("/account/tags/privacy").with(user(username)).with(csrf());
+        return mockMvc.perform(ticked ? request.param("tagsPrivate", "true") : request);
+    }
+
+    private boolean tagsArePrivate(String username) {
+        entityManager.flush();
+        entityManager.clear();
+        return repository.findByUsername(username).orElseThrow().isTagsPrivate();
+    }
+
+    @Test
+    void tagsArePublicUntilTheUserChoosesOtherwise() throws Exception {
+        assertThat(tagsArePrivate("alice")).isFalse();
+        mockMvc.perform(get("/account").with(user("alice")))
+                .andExpect(content().string(containsString("name=\"tagsPrivate\"")))
+                .andExpect(content().string(not(CHECKED_TAGS_PRIVATE)));
+    }
+
+    @Test
+    void allTagsCanBeMadePrivateAndPublicAgain() throws Exception {
+        add("alice", "Java");
+
+        setPrivacy("alice", true).andExpect(redirectedUrl("/account?tagsPrivacySaved#tags"));
+        assertThat(tagsArePrivate("alice")).isTrue();
+        assertThat(savedTags("alice")).containsExactly("Java"); // The tags themselves are kept
+        mockMvc.perform(get("/account?tagsPrivacySaved").with(user("alice")))
+                .andExpect(content().string(containsString("Your tag privacy is saved.")))
+                .andExpect(content().string(CHECKED_TAGS_PRIVATE));
+
+        setPrivacy("alice", false);
+        assertThat(tagsArePrivate("alice")).isFalse();
+    }
+
+    @Test
+    void tagPrivacyIsEachUsersOwn() throws Exception {
+        setPrivacy("alice", true);
+
+        assertThat(tagsArePrivate("alice")).isTrue();
+        assertThat(tagsArePrivate("bob")).isFalse();
+    }
+
+    @Test
+    void changingTagPrivacyNeedsALoginAndACsrfToken() throws Exception {
+        mockMvc.perform(post("/account/tags/privacy").with(csrf()).param("tagsPrivate", "true"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/account/tags/privacy").with(user("alice")).param("tagsPrivate", "true"))
+                .andExpect(status().isForbidden());
+
+        assertThat(tagsArePrivate("alice")).isFalse();
     }
 
     @Test
