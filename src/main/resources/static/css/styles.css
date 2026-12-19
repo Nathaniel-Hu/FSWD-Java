@@ -14,6 +14,8 @@
     --color-nav-hover: #2a2a2a;
     --color-error: #ff8a80;
     --color-success: #81c995;
+    --color-warning: #f5c518;
+    --color-on-warning: #1a1a1a;
 }
 
 :root[data-theme="light"] {
@@ -29,6 +31,8 @@
     --color-nav-hover: #ececec;
     --color-error: #c62828;
     --color-success: #1b7a3d;
+    --color-warning: #f5c518;
+    --color-on-warning: #1a1a1a;
 }
 
 /* ---------- Layout ---------- */
@@ -103,6 +107,23 @@ main {
 
 .button-danger:hover {
     border-color: var(--color-error);
+}
+
+/* Highlighted in yellow, like Unblock: filled, with dark text that reads on yellow in both themes */
+.button-warning {
+    color: var(--color-on-warning);
+    background-color: var(--color-warning);
+    border-color: var(--color-warning);
+}
+
+.button-warning:hover {
+    border-color: var(--color-text);
+}
+
+/* The main action of a button row, like Follow on a profile card */
+.button-primary {
+    color: var(--color-link);
+    border-color: var(--color-link);
 }
 
 /* ---------- Scripture page ---------- */
@@ -310,6 +331,34 @@ main {
 
 /* ---------- Discover page ---------- */
 
+/* Feed, Followers and Following: links to their own pages, like a small version of the nav bar */
+.discover-tabs ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin: 1rem 0 0;
+    padding: 0 0 0.5rem;
+    list-style: none;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.discover-tabs a {
+    display: block;
+    padding: 0.35rem 0.9rem;
+    border-radius: 6px;
+    color: var(--color-text);
+    text-decoration: none;
+}
+
+.discover-tabs a:hover {
+    background-color: var(--color-nav-hover);
+}
+
+.discover-tabs a[aria-current="page"] {
+    font-weight: 600;
+    color: var(--color-link);
+}
+
 /* Has the page's background, so the list doesn't show around the card while scrolling under it */
 .my-profile {
     padding: 1rem 0;
@@ -353,6 +402,18 @@ main {
 
 .profile-card h2 {
     margin: 0 0 0.75rem;
+}
+
+/* The buttons at the bottom of a profile card, like Follow and Block */
+.card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 1rem 0 0;
+}
+
+.card-actions form {
+    margin: 0;
 }
 
 .profile-card-note {

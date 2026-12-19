@@ -2,6 +2,10 @@
 <!--
     Heading and intro come from src/main/resources/discover.yml; the profiles come from the database.
     They're PublicProfiles, so fields marked "Make private" are already left out.
+    The tabs (Feed, Followers, Following, Blocked) are links to their own URLs; tab says which one is open
+    (see PageController). Followers and Following list people with the same cards as the feed;
+    Following has an Unfollow button on each. Every card but "My Profile" has a Block button, and the people blocked
+    are listed on Blocked, each with an Unblock button, instead of on the other tabs.
 -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
     <head th:replace="~{fragments/layout :: head(${page.pageTitle})}"></head>
@@ -14,6 +18,68 @@
                 Intro text.
             </p>
 
+            <nav class="discover-tabs" aria-label="Discover sections">
+                <ul>
+                    <li><a th:href="@{/discover}" th:aria-current="${tab == 'feed'} ? 'page'">Feed</a></li>
+                    <li><a th:href="@{/discover/followers}" th:aria-current="${tab == 'followers'} ? 'page'">Followers</a></li>
+                    <li><a th:href="@{/discover/following}" th:aria-current="${tab == 'following'} ? 'page'">Following</a></li>
+                    <li><a th:href="@{/discover/blocked}" th:aria-current="${tab == 'blocked'} ? 'page'">Blocked</a></li>
+                </ul>
+            </nav>
+
+            <section th:if="${tab == 'followers'}">
+                <h2>Followers</h2>
+                <ul class="profile-list" th:unless="${followerProfiles.isEmpty()}">
+                    <li class="profile-card" th:each="follower : ${followerProfiles}">
+                        <dl th:replace="~{fragments/profile-details :: details(${follower})}"></dl>
+                        <div class="card-actions">
+                            <form th:replace="~{fragments/profile-details :: blockForm(${follower}, 'followers')}"></form>
+                        </div>
+                    </li>
+                </ul>
+                <p class="profiles-empty" th:if="${followerProfiles.isEmpty()}">Nobody follows you yet.</p>
+            </section>
+
+            <section th:if="${tab == 'following'}">
+                <h2>Following</h2>
+                <ul class="profile-list" th:unless="${followingProfiles.isEmpty()}">
+                    <li class="profile-card" th:each="person : ${followingProfiles}">
+                        <dl th:replace="~{fragments/profile-details :: details(${person})}"></dl>
+                        <div class="card-actions">
+                            <form method="post" th:action="@{/discover/unfollow}">
+                                <input type="hidden" name="username" th:value="${person.username}">
+                                <input type="hidden" name="tab" value="following">
+                                <button type="submit" class="button"
+                                        th:attr="aria-label=|Unfollow ${person.username}|">Unfollow</button>
+                            </form>
+                            <form th:replace="~{fragments/profile-details :: blockForm(${person}, 'following')}"></form>
+                        </div>
+                    </li>
+                </ul>
+                <p class="profiles-empty" th:if="${followingProfiles.isEmpty()}">
+                    You aren't following anyone yet. Find people in the <a th:href="@{/discover}">Feed</a>.
+                </p>
+            </section>
+
+            <section th:if="${tab == 'blocked'}">
+                <h2>Blocked</h2>
+                <p>People you block are left out of your Feed, Followers and Following.</p>
+                <ul class="profile-list" th:unless="${blockedProfiles.isEmpty()}">
+                    <li class="profile-card" th:each="person : ${blockedProfiles}">
+                        <dl th:replace="~{fragments/profile-details :: details(${person})}"></dl>
+                        <div class="card-actions">
+                            <form method="post" th:action="@{/discover/unblock}">
+                                <input type="hidden" name="username" th:value="${person.username}">
+                                <button type="submit" class="button button-warning"
+                                        th:attr="aria-label=|Unblock ${person.username}|">Unblock</button>
+                            </form>
+                        </div>
+                    </li>
+                </ul>
+                <p class="profiles-empty" th:if="${blockedProfiles.isEmpty()}">You haven't blocked anyone.</p>
+            </section>
+
+            <th:block th:if="${tab == 'feed'}">
             <!-- Stays in view while the list below scrolls; js/discover.js measures the nav bar for it -->
             <div class="my-profile">
                 <section class="profile-card">
@@ -28,12 +94,25 @@
             <section>
                 <h2>Other People</h2>
                 <ul class="profile-list" th:unless="${otherProfiles.isEmpty()}">
-                    <li class="profile-card" th:each="other : ${otherProfiles}">
+                    <li class="profile-card" th:each="other : ${otherProfiles}" th:id="|profile-${other.username}|"
+                        th:with="isFollowed=${followed.contains(other.username)}">
                         <dl th:replace="~{fragments/profile-details :: details(${other})}"></dl>
+                        <!-- Follow becomes Unfollow once followed; each is a POST of this card's username -->
+                        <div class="card-actions">
+                            <form method="post"
+                                  th:action="${isFollowed} ? @{/discover/unfollow} : @{/discover/follow}">
+                                <input type="hidden" name="username" th:value="${other.username}">
+                                <button type="submit" th:classappend="${isFollowed} ? '' : 'button-primary'" class="button"
+                                        th:text="${isFollowed} ? 'Unfollow' : 'Follow'"
+                                        th:attr="aria-label=${(isFollowed ? 'Unfollow ' : 'Follow ') + other.username}">Follow</button>
+                            </form>
+                            <form th:replace="~{fragments/profile-details :: blockForm(${other}, 'feed')}"></form>
+                        </div>
                     </li>
                 </ul>
                 <p class="profiles-empty" th:if="${otherProfiles.isEmpty()}">Nobody else is sharing their profile yet.</p>
             </section>
+            </th:block>
         </main>
 
         <footer th:replace="~{fragments/layout :: footer}"></footer>

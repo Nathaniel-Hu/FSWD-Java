@@ -17,6 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -141,6 +142,57 @@ class PageControllerTests {
                 .andExpect(content().string(containsString("<p>Discover intro.</p>")))
                 .andExpect(content().string(containsString(
                         "<a href=\"/discover\" aria-current=\"page\">Discover</a>")));
+    }
+
+    @Test
+    void discoverTabsOpenTheirOwnPagesAndMarkTheOpenOne() throws Exception {
+        var feed = "<a href=\"/discover\" aria-current=\"page\">Feed</a>";
+        var followers = "<a href=\"/discover/followers\" aria-current=\"page\">Followers</a>";
+        var following = "<a href=\"/discover/following\" aria-current=\"page\">Following</a>";
+        var blocked = "<a href=\"/discover/blocked\" aria-current=\"page\">Blocked</a>";
+        var tabs = Map.of("/discover", feed, "/discover/followers", followers,
+                "/discover/following", following, "/discover/blocked", blocked);
+        for (var tab : tabs.entrySet()) {
+            var result = mockMvc.perform(get(tab.getKey()).with(user("test-admin").roles("ADMIN")))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("<h1>Discover Heading</h1>")))
+                    .andExpect(content().string(containsString(tab.getValue())))
+                    // The Discover link in the nav bar stays marked on every tab
+                    .andExpect(content().string(containsString(
+                            "<a href=\"/discover\" aria-current=\"page\">Discover</a>")));
+            for (var other : tabs.values()) {
+                if (!other.equals(tab.getValue())) {
+                    result.andExpect(content().string(not(containsString(other))));
+                }
+            }
+        }
+    }
+
+    @Test
+    void onlyTheFeedTabShowsProfiles() throws Exception {
+        mockMvc.perform(get("/discover").with(user("test-admin").roles("ADMIN")))
+                .andExpect(content().string(containsString("<h2>My Profile</h2>")))
+                .andExpect(content().string(containsString("<h2>Other People</h2>")));
+        for (String path : new String[] { "/discover/followers", "/discover/following", "/discover/blocked" }) {
+            mockMvc.perform(get(path).with(user("test-admin").roles("ADMIN")))
+                    .andExpect(content().string(not(containsString("<h2>My Profile</h2>"))))
+                    .andExpect(content().string(not(containsString("<h2>Other People</h2>"))));
+        }
+        mockMvc.perform(get("/discover/followers").with(user("test-admin").roles("ADMIN")))
+                .andExpect(content().string(containsString("<h2>Followers</h2>")));
+        mockMvc.perform(get("/discover/following").with(user("test-admin").roles("ADMIN")))
+                .andExpect(content().string(containsString("<h2>Following</h2>")));
+        mockMvc.perform(get("/discover/blocked").with(user("test-admin").roles("ADMIN")))
+                .andExpect(content().string(containsString("<h2>Blocked</h2>")))
+                .andExpect(content().string(containsString("You haven't blocked anyone.")))
+                .andExpect(content().string(not(containsString("class=\"profile-card\""))));
+    }
+
+    @Test
+    void discoverTabsNeedALogin() throws Exception {
+        for (String path : new String[] { "/discover/followers", "/discover/following", "/discover/blocked" }) {
+            mockMvc.perform(get(path).accept(MediaType.TEXT_HTML)).andExpect(redirectedUrl("/login"));
+        }
     }
 
     @Test

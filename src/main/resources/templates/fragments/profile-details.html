@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- The fields of one PublicProfile, for the Discover page. Empty and private fields are null, and left out. -->
+<!-- The fields of one PublicProfile, and the form for the Block button of its card, for the Discover page. Empty and private fields are null, and left out. -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
     <body>
         <dl class="details-list" th:fragment="details(person)">
@@ -36,5 +36,13 @@
                 </dd>
             </th:block>
         </dl>
+
+        <!-- The Block button of a card. tab is the tab it's on ("feed", "followers" or "following"), to go back to -->
+        <form method="post" th:action="@{/discover/block}" th:fragment="blockForm(person, tab)">
+            <input type="hidden" name="username" th:value="${person.username}">
+            <input type="hidden" name="tab" th:value="${tab}">
+            <button class="button button-danger" type="submit"
+                    th:attr="aria-label=|Block ${person.username}|">Block</button>
+        </form>
     </body>
 </html>
