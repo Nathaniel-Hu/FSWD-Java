@@ -6,7 +6,8 @@
     (see PageController). Followers and Following list people with the same cards as the feed;
     Following has an Unfollow button on each. Every card but "My Profile" has a Block button, and the people blocked
     are listed on Blocked, each with an Unblock button, instead of on the other tabs.
-    Each tab has a search box (a GET form with q) that only keeps that tab's profiles whose username contains the text.
+    Each tab has a search box (a GET form with q) that only keeps that tab's profiles whose username or tag contains the
+    text.
 -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
     <head th:replace="~{fragments/layout :: head(${page.pageTitle})}"></head>
@@ -29,7 +30,7 @@
             </nav>
 
             <form class="profile-search" method="get" role="search" th:action="@{${tabPath}}">
-                <label for="profile-search-input">Search by username</label>
+                <label for="profile-search-input">Search by username or tag</label>
                 <input type="search" id="profile-search-input" name="q" maxlength="30" th:value="${query}">
                 <button type="submit" class="button">Search</button>
                 <a th:if="${!query.isEmpty()}" th:href="@{${tabPath}}">Clear</a>

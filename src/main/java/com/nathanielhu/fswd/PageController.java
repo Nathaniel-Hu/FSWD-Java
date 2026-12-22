@@ -191,14 +191,19 @@ public class PageController {
         return profiles.stream().filter(profile -> !hidden.contains(profile.username())).toList();
     }
 
-    // Only the profiles whose username contains the search text, ignoring case; all of them if there's none.
+    // Only the profiles whose username or tag contains the search text, ignoring case; all of them if there's none.
     // People who turned off being found by username are never in the results.
     private static List<PublicProfile> matching(List<PublicProfile> profiles, String query) {
         String text = searchText(query);
         return text.isEmpty() ? profiles : profiles.stream()
                 .filter(PublicProfile::searchable)
-                .filter(profile -> profile.username().toLowerCase(Locale.ROOT).contains(text))
+                .filter(profile -> matches(profile, text))
                 .toList();
+    }
+
+    private static boolean matches(PublicProfile profile, String text) {
+        return profile.username().toLowerCase(Locale.ROOT).contains(text)
+                || profile.tags().stream().anyMatch(tag -> tag.toLowerCase(Locale.ROOT).contains(text));
     }
 
     private static String searchText(String query) {
