@@ -359,6 +359,26 @@ main {
     color: var(--color-link);
 }
 
+/* The search box under the tabs; it only searches the tab it's on */
+.profile-search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1rem 0 0;
+}
+
+.profile-search input[type="search"] {
+    flex: 1 1 12rem;
+    max-width: 20rem;
+    padding: 0.35rem 0.6rem;
+    font: inherit;
+    color: var(--color-text);
+    background-color: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+}
+
 /* Has the page's background, so the list doesn't show around the card while scrolling under it */
 .my-profile {
     padding: 1rem 0;

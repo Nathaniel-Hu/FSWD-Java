@@ -6,6 +6,7 @@
     (see PageController). Followers and Following list people with the same cards as the feed;
     Following has an Unfollow button on each. Every card but "My Profile" has a Block button, and the people blocked
     are listed on Blocked, each with an Unblock button, instead of on the other tabs.
+    Each tab has a search box (a GET form with q) that only keeps that tab's profiles whose username contains the text.
 -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
     <head th:replace="~{fragments/layout :: head(${page.pageTitle})}"></head>
@@ -27,6 +28,13 @@
                 </ul>
             </nav>
 
+            <form class="profile-search" method="get" role="search" th:action="@{${tabPath}}">
+                <label for="profile-search-input">Search by username</label>
+                <input type="search" id="profile-search-input" name="q" maxlength="30" th:value="${query}">
+                <button type="submit" class="button">Search</button>
+                <a th:if="${!query.isEmpty()}" th:href="@{${tabPath}}">Clear</a>
+            </form>
+
             <section th:if="${tab == 'followers'}">
                 <h2>Followers</h2>
                 <ul class="profile-list" th:unless="${followerProfiles.isEmpty()}">
@@ -37,7 +45,10 @@
                         </div>
                     </li>
                 </ul>
-                <p class="profiles-empty" th:if="${followerProfiles.isEmpty()}">Nobody follows you yet.</p>
+                <p class="profiles-empty" th:if="${followerProfiles.isEmpty() and query.isEmpty()}">Nobody follows you yet.</p>
+                <p class="profiles-empty" th:if="${followerProfiles.isEmpty() and !query.isEmpty()}">
+                    None of your followers match your search.
+                </p>
             </section>
 
             <section th:if="${tab == 'following'}">
@@ -56,7 +67,10 @@
                         </div>
                     </li>
                 </ul>
-                <p class="profiles-empty" th:if="${followingProfiles.isEmpty()}">
+                <p class="profiles-empty" th:if="${followingProfiles.isEmpty() and !query.isEmpty()}">
+                    None of the people you follow match your search.
+                </p>
+                <p class="profiles-empty" th:if="${followingProfiles.isEmpty() and query.isEmpty()}">
                     You aren't following anyone yet. Find people in the <a th:href="@{/discover}">Feed</a>.
                 </p>
             </section>
@@ -76,7 +90,10 @@
                         </div>
                     </li>
                 </ul>
-                <p class="profiles-empty" th:if="${blockedProfiles.isEmpty()}">You haven't blocked anyone.</p>
+                <p class="profiles-empty" th:if="${blockedProfiles.isEmpty() and query.isEmpty()}">You haven't blocked anyone.</p>
+                <p class="profiles-empty" th:if="${blockedProfiles.isEmpty() and !query.isEmpty()}">
+                    None of the people you blocked match your search.
+                </p>
             </section>
 
             <th:block th:if="${tab == 'feed'}">
@@ -110,7 +127,10 @@
                         </div>
                     </li>
                 </ul>
-                <p class="profiles-empty" th:if="${otherProfiles.isEmpty()}">Nobody else is sharing their profile yet.</p>
+                <p class="profiles-empty" th:if="${otherProfiles.isEmpty() and query.isEmpty()}">Nobody else is sharing their profile yet.</p>
+                <p class="profiles-empty" th:if="${otherProfiles.isEmpty() and !query.isEmpty()}">
+                    Nobody in the Feed matches your search.
+                </p>
             </section>
             </th:block>
         </main>

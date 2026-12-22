@@ -101,12 +101,12 @@ public class PageController {
      * profiles, without the private fields.
      */
     @GetMapping("/discover")
-    public String discover(Model model, Principal user) {
+    public String discover(Model model, Principal user, @RequestParam(required = false) String q) {
         model.addAttribute("myProfile", accounts.publicProfile(user.getName()));
-        model.addAttribute("otherProfiles",
-                without(accounts.otherPublicProfiles(user.getName()), blocks.hiddenFrom(user.getName())));
+        model.addAttribute("otherProfiles", matching(
+                without(accounts.otherPublicProfiles(user.getName()), blocks.hiddenFrom(user.getName())), q));
         model.addAttribute("followed", follows.followedBy(user.getName()));
-        return discoverTab("feed", model);
+        return discoverTab("feed", q, model);
     }
 
     /** The Follow button on a profile card in the feed. */
@@ -136,27 +136,27 @@ public class PageController {
 
     /** The Followers tab: the people who follow the user. */
     @GetMapping("/discover/followers")
-    public String discoverFollowers(Model model, Principal user) {
-        model.addAttribute("followerProfiles",
-                without(follows.followerProfiles(user.getName()), blocks.hiddenFrom(user.getName())));
-        return discoverTab("followers", model);
+    public String discoverFollowers(Model model, Principal user, @RequestParam(required = false) String q) {
+        model.addAttribute("followerProfiles", matching(
+                without(follows.followerProfiles(user.getName()), blocks.hiddenFrom(user.getName())), q));
+        return discoverTab("followers", q, model);
     }
 
     /** The Following tab: the people the user follows, each with an Unfollow button. */
     @GetMapping("/discover/following")
-    public String discoverFollowing(Model model, Principal user) {
-        model.addAttribute("followingProfiles",
-                without(follows.followingProfiles(user.getName()), blocks.hiddenFrom(user.getName())));
-        return discoverTab("following", model);
+    public String discoverFollowing(Model model, Principal user, @RequestParam(required = false) String q) {
+        model.addAttribute("followingProfiles", matching(
+                without(follows.followingProfiles(user.getName()), blocks.hiddenFrom(user.getName())), q));
+        return discoverTab("following", q, model);
     }
 
     /** The Blocked tab: the people the user has blocked, each with an Unblock button. */
     @GetMapping("/discover/blocked")
-    public String discoverBlocked(Model model, Principal user) {
+    public String discoverBlocked(Model model, Principal user, @RequestParam(required = false) String q) {
         // Someone who blocked the user back isn't shown either, until they unblock the user
-        model.addAttribute("blockedProfiles",
-                without(blocks.blockedProfiles(user.getName()), blocks.blockersOf(user.getName())));
-        return discoverTab("blocked", model);
+        model.addAttribute("blockedProfiles", matching(
+                without(blocks.blockedProfiles(user.getName()), blocks.blockersOf(user.getName())), q));
+        return discoverTab("blocked", q, model);
     }
 
     /**
@@ -182,6 +182,7 @@ public class PageController {
         return switch (tab == null ? "" : tab) {
             case "followers" -> "/discover/followers";
             case "following" -> "/discover/following";
+            case "blocked" -> "/discover/blocked";
             default -> "/discover";
         };
     }
@@ -190,10 +191,25 @@ public class PageController {
         return profiles.stream().filter(profile -> !hidden.contains(profile.username())).toList();
     }
 
-    // tab is "feed", "followers", "following" or "blocked": the template shows that tab's content and marks its link
-    private String discoverTab(String tab, Model model) {
+    // Only the profiles whose username contains the search text, ignoring case; all of them if there's none
+    private static List<PublicProfile> matching(List<PublicProfile> profiles, String query) {
+        String text = searchText(query);
+        return text.isEmpty() ? profiles : profiles.stream()
+                .filter(profile -> profile.username().toLowerCase(Locale.ROOT).contains(text))
+                .toList();
+    }
+
+    private static String searchText(String query) {
+        return query == null ? "" : query.strip().toLowerCase(Locale.ROOT);
+    }
+
+    // tab is "feed", "followers", "following" or "blocked": the template shows that tab's content and marks its link.
+    // query is the search text, which the search box shows again; the search form goes back to the tab's own address.
+    private String discoverTab(String tab, String query, Model model) {
         model.addAttribute("page", pages.discover());
         model.addAttribute("tab", tab);
+        model.addAttribute("tabPath", tabPath(tab));
+        model.addAttribute("query", query == null ? "" : query.strip());
         return "discover";
     }
 
