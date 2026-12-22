@@ -18,6 +18,9 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Properties;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 import jakarta.servlet.http.Cookie;
 
@@ -229,15 +232,18 @@ class LanguageTests {
         }
     }
 
+    // Names that are the same in every language. Anything else that's identical was probably left untranslated.
+    private static final Set<String> SAME_IN_BOTH = Set.of("profile.linkedin", "profile.github");
+
     @Test
     void theChineseMessagesAreNotJustTheEnglishOnes() throws IOException {
         Properties english = load("messages.properties");
         Properties chinese = load("messages_zh_TW.properties");
 
-        // A message may be the same in both (a name, say), but not all of them
-        long translated = english.stringPropertyNames().stream()
-                .filter(key -> !english.getProperty(key).equals(chinese.getProperty(key))).count();
-        assertThat(translated).isEqualTo(english.size());
+        Set<String> untranslated = english.stringPropertyNames().stream()
+                .filter(key -> english.getProperty(key).equals(chinese.getProperty(key)))
+                .collect(Collectors.toCollection(TreeSet::new));
+        assertThat(untranslated).isEqualTo(new TreeSet<>(SAME_IN_BOTH));
     }
 
     @Test

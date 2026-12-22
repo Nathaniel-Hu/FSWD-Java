@@ -3,32 +3,32 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
     <body>
         <dl class="details-list" th:fragment="details(person)">
-            <dt>Username</dt>
+            <dt th:text="#{profile.username}">Username</dt>
             <dd th:text="${person.username}">username</dd>
             <th:block th:if="${person.name() != null}">
-                <dt>Name</dt>
+                <dt th:text="#{profile.name}">Name</dt>
                 <dd th:text="${person.name()}">First Last</dd>
             </th:block>
             <th:block th:if="${person.email != null}">
-                <dt>Email</dt>
+                <dt th:text="#{profile.email}">Email</dt>
                 <dd><a th:href="|mailto:${#uris.escapePathSegment(person.email)}|" th:text="${person.email}">you@example.com</a></dd>
             </th:block>
             <th:block th:if="${person.location != null}">
-                <dt>Location</dt>
+                <dt th:text="#{profile.location}">Location</dt>
                 <dd th:text="${person.location}">City, Country</dd>
             </th:block>
             <th:block th:if="${person.linkedinUrl != null}">
-                <dt>LinkedIn</dt>
+                <dt th:text="#{profile.linkedin}">LinkedIn</dt>
                 <dd><a th:href="${person.linkedinUrl}" target="_blank" rel="noopener"
                        th:text="${#strings.substringAfter(person.linkedinUrl, '://')}">linkedin.com/in/your-name</a></dd>
             </th:block>
             <th:block th:if="${person.githubUrl != null}">
-                <dt>GitHub</dt>
+                <dt th:text="#{profile.github}">GitHub</dt>
                 <dd><a th:href="${person.githubUrl}" target="_blank" rel="noopener"
                        th:text="${#strings.substringAfter(person.githubUrl, '://')}">github.com/your-name</a></dd>
             </th:block>
             <th:block th:if="${!person.tags.isEmpty()}">
-                <dt>Tags</dt>
+                <dt th:text="#{profile.tags}">Tags</dt>
                 <dd>
                     <ul class="tag-chips">
                         <li th:each="tag : ${person.tags}" th:text="${tag}">Spring Boot</li>
@@ -42,7 +42,8 @@
             <input type="hidden" name="username" th:value="${person.username}">
             <input type="hidden" name="tab" th:value="${tab}">
             <button class="button button-danger" type="submit"
-                    th:attr="aria-label=|Block ${person.username}|">Block</button>
+                    th:attr="aria-label=#{discover.block.aria(${person.username})}"
+                    th:text="#{discover.block}">Block</button>
         </form>
     </body>
 </html>

@@ -184,7 +184,7 @@ class PageControllerTests {
                 .andExpect(content().string(containsString("<h2>Following</h2>")));
         mockMvc.perform(get("/discover/blocked").with(user("test-admin").roles("ADMIN")))
                 .andExpect(content().string(containsString("<h2>Blocked</h2>")))
-                .andExpect(content().string(containsString("You haven't blocked anyone.")))
+                .andExpect(content().string(containsString("You haven&#39;t blocked anyone.")))
                 .andExpect(content().string(not(containsString("class=\"profile-card\""))));
     }
 
