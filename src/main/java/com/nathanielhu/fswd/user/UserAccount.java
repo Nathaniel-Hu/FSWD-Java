@@ -140,6 +140,17 @@ public class UserAccount {
     @ColumnDefault("false")
     private boolean tagsPrivate;
 
+    // Whether other people may find the user on the Discover page by searching for their username, and
+    // by searching for their tags. Both are on unless the user turns them off. Tags that are private
+    // are never found, whatever this says. The defaults are for accounts from before these columns existed.
+    @Column(name = "searchable", nullable = false)
+    @ColumnDefault("true")
+    private boolean usernameSearchable = true;
+
+    @Column(nullable = false)
+    @ColumnDefault("true")
+    private boolean tagsSearchable = true;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -224,6 +235,11 @@ public class UserAccount {
         linkedinPrivate = profile.linkedinPrivate();
         githubPrivate = profile.githubPrivate();
         emailPrivate = profile.emailPrivate();
+    }
+
+    void setSearchable(boolean usernameSearchable, boolean tagsSearchable) {
+        this.usernameSearchable = usernameSearchable;
+        this.tagsSearchable = tagsSearchable;
     }
 
     void setTagsPrivate(boolean tagsPrivate) {
@@ -341,6 +357,14 @@ public class UserAccount {
 
     public boolean isEmailPrivate() {
         return emailPrivate;
+    }
+
+    public boolean isUsernameSearchable() {
+        return usernameSearchable;
+    }
+
+    public boolean isTagsSearchable() {
+        return tagsSearchable;
     }
 
     public boolean isTagsPrivate() {
