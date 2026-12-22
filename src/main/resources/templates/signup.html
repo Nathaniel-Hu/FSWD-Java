@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Creates a regular user account (see SignupController), then goes to check-email.html. -->
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
     <head th:replace="~{fragments/layout :: head('Sign up')}"></head>
     <body>
         <header th:replace="~{fragments/layout :: header('signup')}"></header>

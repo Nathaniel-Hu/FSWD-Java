@@ -4,7 +4,7 @@
     redirects here with ?error if the login is wrong, or back to the page where "Log in" was clicked if it's right.
     th:action adds the hidden CSRF token field to the form automatically.
 -->
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
     <head th:replace="~{fragments/layout :: head('Log in')}"></head>
     <body>
         <header th:replace="~{fragments/layout :: header('login')}"></header>

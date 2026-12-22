@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Shown after signing up, and when logging in before the email is confirmed (see ConfirmEmailController). -->
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
     <head th:replace="~{fragments/layout :: head('Confirm your email')}"></head>
     <body>
         <header th:replace="~{fragments/layout :: header('check-email')}"></header>

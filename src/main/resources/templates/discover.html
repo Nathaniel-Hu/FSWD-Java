@@ -9,7 +9,7 @@
     Each tab has a search box (a GET form with q) that only keeps that tab's profiles whose username or tag contains the
     text.
 -->
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
     <head th:replace="~{fragments/layout :: head(${page.pageTitle})}"></head>
     <body>
         <header th:replace="~{fragments/layout :: header('discover')}"></header>

@@ -17,8 +17,11 @@
         item.querySelector(".comment-author").textContent = comment.author;
         const time = item.querySelector("time");
         time.dateTime = comment.createdAt;
+        // The page's language (set by the language button); anything but Chinese keeps the English format
+        const pageLanguage = document.documentElement.lang;
         time.textContent = new Date(comment.createdAt)
-            .toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+            .toLocaleDateString(pageLanguage.startsWith("zh") ? pageLanguage : "en-GB",
+                { day: "numeric", month: "long", year: "numeric" });
         item.querySelector(".comment-text").textContent = comment.text;
         section.querySelector(".comment-list").append(item);
     }

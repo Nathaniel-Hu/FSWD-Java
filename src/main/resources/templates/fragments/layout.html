@@ -3,10 +3,10 @@
     Shared page pieces, pulled into each page with th:replace:
       head(title)          - <head> with the theme script, stylesheet and page title
       header(activePage)   - sticky nav bar; activePage highlights the matching link. "Discover" and "My Account" need a login.
-                             Also shows "Log in", or the username and "Log out" (see LoginModelAdvice)
+                             Also shows "Log in", or the username and "Log out" (see LoginModelAdvice), and the language button
       footer               - "Contact Me" section, filled in from profile.yml
 -->
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
     <head th:fragment="head(title)">
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -47,6 +47,14 @@
                             <button class="nav-button" type="submit">Log out</button>
                         </form>
                     </th:block>
+                    <!-- Switches to the other language and comes back here (see LanguageController) -->
+                    <form method="post" th:action="@{/language}"
+                          th:with="chinese=${#locale.language == 'zh'}">
+                        <input type="hidden" name="lang" th:value="${chinese} ? 'en' : 'zh-TW'">
+                        <input type="hidden" name="from" th:value="${currentPath ?: from}">
+                        <button class="nav-button" type="submit" th:lang="${chinese} ? 'en' : 'zh-TW'"
+                                th:title="#{nav.language.title}" th:text="#{nav.language.switchTo}">繁體中文</button>
+                    </form>
                     <button id="theme-toggle" class="nav-button" type="button">Toggle theme</button>
                 </div>
             </nav>
