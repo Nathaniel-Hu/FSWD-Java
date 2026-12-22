@@ -4,41 +4,44 @@
     redirects here with ?error if the login is wrong, or back to the page where "Log in" was clicked if it's right.
     th:action adds the hidden CSRF token field to the form automatically.
 -->
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-    <head th:replace="~{fragments/layout :: head('Log in')}"></head>
+<html lang="en" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{fragments/layout :: head(#{login.title})}"></head>
     <body>
         <header th:replace="~{fragments/layout :: header('login')}"></header>
 
         <main>
-            <h1>Log in</h1>
+            <h1 th:text="#{login.title}">Log in</h1>
 
-            <p role="status" th:if="${param.emailConfirmed}">Your email address is confirmed. You can log in now.</p>
+            <p role="status" th:if="${param.emailConfirmed}"
+               th:text="#{login.emailConfirmed}">Your email address is confirmed. You can log in now.</p>
 
-            <p role="status" th:if="${param.passwordChanged}">Your password has been changed. Log in with the new one.</p>
-            <p role="status" th:if="${param.sessionEnded}">You've been logged out because your password was changed.</p>
+            <p role="status" th:if="${param.passwordChanged}"
+               th:text="#{login.passwordChanged}">Your password has been changed. Log in with the new one.</p>
+            <p role="status" th:if="${param.sessionEnded}"
+               th:text="#{login.sessionEnded}">You've been logged out because your password was changed.</p>
 
-            <p class="form-error" role="alert" th:if="${waitMinutes != null}">
-                Too many failed logins. Try again in <span th:text="${waitMinutes == 1 ? '1 minute' : waitMinutes + ' minutes'}">15 minutes</span>.
-            </p>
-            <p class="form-error" role="alert" th:if="${param.error != null and waitMinutes == null}">Wrong username or password.</p>
+            <p class="form-error" role="alert" th:if="${waitMinutes != null}"
+               th:text="#{login.tooMany(${waitMinutes})}">Too many failed logins. Try again in 15 minutes.</p>
+            <p class="form-error" role="alert" th:if="${param.error != null and waitMinutes == null}"
+               th:text="#{login.error}">Wrong username or password.</p>
 
             <form class="login-form" method="post" th:action="@{/login}">
                 <input type="hidden" name="from" th:if="${from}" th:value="${from}">
                 <label class="field">
-                    Username
+                    <span th:text="#{login.username}">Username</span>
                     <input name="username" type="text" required autocomplete="username" autofocus>
                 </label>
                 <label class="field">
-                    Password
+                    <span th:text="#{login.password}">Password</span>
                     <input name="password" type="password" required autocomplete="current-password">
                 </label>
                 <div class="form-actions">
-                    <button class="button" type="submit">Log in</button>
+                    <button class="button" type="submit" th:text="#{login.title}">Log in</button>
                 </div>
             </form>
 
-            <p><a th:href="@{/forgot-password}">Forgot your password?</a></p>
-            <p>No account yet? <a th:href="@{/signup(from=${from})}">Sign up</a></p>
+            <p><a th:href="@{/forgot-password}" th:text="#{login.forgot}">Forgot your password?</a></p>
+            <p><span th:text="#{login.noAccount}">No account yet?</span> <a th:href="@{/signup(from=${from})}" th:text="#{signup.title}">Sign up</a></p>
         </main>
 
         <footer th:replace="~{fragments/layout :: footer}"></footer>

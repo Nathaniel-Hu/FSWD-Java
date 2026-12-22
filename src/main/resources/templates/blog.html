@@ -10,7 +10,7 @@
       "Delete" on a comment         -> DELETE /api/posts/{id}/comments/{commentId}
     Hiding these from others is only for tidiness: SecurityConfig and CommentService are what stop them using the API.
 -->
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
     <head th:replace="~{fragments/layout :: head(${page.pageTitle})}"></head>
     <body>
         <header th:replace="~{fragments/layout :: header('blog')}"></header>

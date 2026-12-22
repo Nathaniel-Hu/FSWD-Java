@@ -721,7 +721,12 @@ main {
     color: var(--color-link);
 }
 
-/* Right side of the nav bar: login status and theme toggle */
+/* Traditional Chinese needs fonts with those characters; the usual ones fall back to whatever has them */
+:lang(zh-TW) body {
+    font-family: system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+}
+
+/* Right side of the nav bar: login status, language button and theme toggle */
 .nav-actions {
     display: flex;
     flex-wrap: wrap;
@@ -730,7 +735,7 @@ main {
     gap: 0.5rem;
 }
 
-/* "Log in" (a link), "Log out" and the theme toggle */
+/* "Log in" (a link), "Log out", the language button and the theme toggle */
 .nav-button {
     flex-shrink: 0;
     padding: 0.4rem 0.8rem;

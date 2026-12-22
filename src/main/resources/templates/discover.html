@@ -9,7 +9,7 @@
     Each tab has a search box (a GET form with q) that only keeps that tab's profiles whose username or tag contains the
     text.
 -->
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
     <head th:replace="~{fragments/layout :: head(${page.pageTitle})}"></head>
     <body>
         <header th:replace="~{fragments/layout :: header('discover')}"></header>
@@ -20,24 +20,24 @@
                 Intro text.
             </p>
 
-            <nav class="discover-tabs" aria-label="Discover sections">
+            <nav class="discover-tabs" aria-label="Discover sections" th:aria-label="#{discover.nav.label}">
                 <ul>
-                    <li><a th:href="@{/discover}" th:aria-current="${tab == 'feed'} ? 'page'">Feed</a></li>
-                    <li><a th:href="@{/discover/followers}" th:aria-current="${tab == 'followers'} ? 'page'">Followers</a></li>
-                    <li><a th:href="@{/discover/following}" th:aria-current="${tab == 'following'} ? 'page'">Following</a></li>
-                    <li><a th:href="@{/discover/blocked}" th:aria-current="${tab == 'blocked'} ? 'page'">Blocked</a></li>
+                    <li><a th:href="@{/discover}" th:aria-current="${tab == 'feed'} ? 'page'" th:text="#{discover.tab.feed}">Feed</a></li>
+                    <li><a th:href="@{/discover/followers}" th:aria-current="${tab == 'followers'} ? 'page'" th:text="#{discover.tab.followers}">Followers</a></li>
+                    <li><a th:href="@{/discover/following}" th:aria-current="${tab == 'following'} ? 'page'" th:text="#{discover.tab.following}">Following</a></li>
+                    <li><a th:href="@{/discover/blocked}" th:aria-current="${tab == 'blocked'} ? 'page'" th:text="#{discover.tab.blocked}">Blocked</a></li>
                 </ul>
             </nav>
 
             <form class="profile-search" method="get" role="search" th:action="@{${tabPath}}">
-                <label for="profile-search-input">Search by username or tag</label>
+                <label for="profile-search-input" th:text="#{discover.search.label}">Search by username or tag</label>
                 <input type="search" id="profile-search-input" name="q" maxlength="30" th:value="${query}">
-                <button type="submit" class="button">Search</button>
-                <a th:if="${!query.isEmpty()}" th:href="@{${tabPath}}">Clear</a>
+                <button type="submit" class="button" th:text="#{discover.search.submit}">Search</button>
+                <a th:if="${!query.isEmpty()}" th:href="@{${tabPath}}" th:text="#{discover.search.clear}">Clear</a>
             </form>
 
             <section th:if="${tab == 'followers'}">
-                <h2>Followers</h2>
+                <h2 th:text="#{discover.tab.followers}">Followers</h2>
                 <ul class="profile-list" th:unless="${followerProfiles.isEmpty()}">
                     <li class="profile-card" th:each="follower : ${followerProfiles}">
                         <dl th:replace="~{fragments/profile-details :: details(${follower})}"></dl>
@@ -46,14 +46,14 @@
                         </div>
                     </li>
                 </ul>
-                <p class="profiles-empty" th:if="${followerProfiles.isEmpty() and query.isEmpty()}">Nobody follows you yet.</p>
-                <p class="profiles-empty" th:if="${followerProfiles.isEmpty() and !query.isEmpty()}">
-                    None of your followers match your search.
-                </p>
+                <p class="profiles-empty" th:if="${followerProfiles.isEmpty() and query.isEmpty()}"
+                   th:text="#{discover.followers.empty}">Nobody follows you yet.</p>
+                <p class="profiles-empty" th:if="${followerProfiles.isEmpty() and !query.isEmpty()}"
+                   th:text="#{discover.followers.noMatch}">None of your followers match your search.</p>
             </section>
 
             <section th:if="${tab == 'following'}">
-                <h2>Following</h2>
+                <h2 th:text="#{discover.tab.following}">Following</h2>
                 <ul class="profile-list" th:unless="${followingProfiles.isEmpty()}">
                     <li class="profile-card" th:each="person : ${followingProfiles}">
                         <dl th:replace="~{fragments/profile-details :: details(${person})}"></dl>
@@ -62,23 +62,24 @@
                                 <input type="hidden" name="username" th:value="${person.username}">
                                 <input type="hidden" name="tab" value="following">
                                 <button type="submit" class="button"
-                                        th:attr="aria-label=|Unfollow ${person.username}|">Unfollow</button>
+                                        th:attr="aria-label=#{discover.unfollow.aria(${person.username})}"
+                                        th:text="#{discover.unfollow}">Unfollow</button>
                             </form>
                             <form th:replace="~{fragments/profile-details :: blockForm(${person}, 'following')}"></form>
                         </div>
                     </li>
                 </ul>
-                <p class="profiles-empty" th:if="${followingProfiles.isEmpty() and !query.isEmpty()}">
-                    None of the people you follow match your search.
-                </p>
+                <p class="profiles-empty" th:if="${followingProfiles.isEmpty() and !query.isEmpty()}"
+                   th:text="#{discover.following.noMatch}">None of the people you follow match your search.</p>
                 <p class="profiles-empty" th:if="${followingProfiles.isEmpty() and query.isEmpty()}">
-                    You aren't following anyone yet. Find people in the <a th:href="@{/discover}">Feed</a>.
+                    <span th:text="#{discover.following.empty.before}">You aren't following anyone yet. Find people in the</span>
+                    <a th:href="@{/discover}" th:text="#{discover.tab.feed}">Feed</a><span th:text="#{discover.following.empty.after}">.</span>
                 </p>
             </section>
 
             <section th:if="${tab == 'blocked'}">
-                <h2>Blocked</h2>
-                <p>People you block are left out of your Feed, Followers and Following.</p>
+                <h2 th:text="#{discover.tab.blocked}">Blocked</h2>
+                <p th:text="#{discover.blocked.intro}">People you block are left out of your Feed, Followers and Following.</p>
                 <ul class="profile-list" th:unless="${blockedProfiles.isEmpty()}">
                     <li class="profile-card" th:each="person : ${blockedProfiles}">
                         <dl th:replace="~{fragments/profile-details :: details(${person})}"></dl>
@@ -86,31 +87,33 @@
                             <form method="post" th:action="@{/discover/unblock}">
                                 <input type="hidden" name="username" th:value="${person.username}">
                                 <button type="submit" class="button button-warning"
-                                        th:attr="aria-label=|Unblock ${person.username}|">Unblock</button>
+                                        th:attr="aria-label=#{discover.unblock.aria(${person.username})}"
+                                        th:text="#{discover.unblock}">Unblock</button>
                             </form>
                         </div>
                     </li>
                 </ul>
-                <p class="profiles-empty" th:if="${blockedProfiles.isEmpty() and query.isEmpty()}">You haven't blocked anyone.</p>
-                <p class="profiles-empty" th:if="${blockedProfiles.isEmpty() and !query.isEmpty()}">
-                    None of the people you blocked match your search.
-                </p>
+                <p class="profiles-empty" th:if="${blockedProfiles.isEmpty() and query.isEmpty()}"
+                   th:text="#{discover.blocked.empty}">You haven't blocked anyone.</p>
+                <p class="profiles-empty" th:if="${blockedProfiles.isEmpty() and !query.isEmpty()}"
+                   th:text="#{discover.blocked.noMatch}">None of the people you blocked match your search.</p>
             </section>
 
             <th:block th:if="${tab == 'feed'}">
             <!-- Stays in view while the list below scrolls; js/discover.js measures the nav bar for it -->
             <div class="my-profile">
                 <section class="profile-card">
-                    <h2>My Profile</h2>
+                    <h2 th:text="#{discover.myProfile}">My Profile</h2>
                     <dl th:replace="~{fragments/profile-details :: details(${myProfile})}"></dl>
                     <p class="profile-card-note">
-                        Empty and private fields (tags included) aren't shown. You can change them on <a th:href="@{/account}">My Account</a>.
+                        <span th:text="#{discover.myProfile.note.before}">Empty and private fields (tags included) aren't shown. You can change them on</span>
+                        <a th:href="@{/account}" th:text="#{nav.account}">My Account</a><span th:text="#{discover.myProfile.note.after}">.</span>
                     </p>
                 </section>
             </div>
 
             <section>
-                <h2>Other People</h2>
+                <h2 th:text="#{discover.others}">Other People</h2>
                 <ul class="profile-list" th:unless="${otherProfiles.isEmpty()}">
                     <li class="profile-card" th:each="other : ${otherProfiles}" th:id="|profile-${other.username}|"
                         th:with="isFollowed=${followed.contains(other.username)}">
@@ -121,17 +124,17 @@
                                   th:action="${isFollowed} ? @{/discover/unfollow} : @{/discover/follow}">
                                 <input type="hidden" name="username" th:value="${other.username}">
                                 <button type="submit" th:classappend="${isFollowed} ? '' : 'button-primary'" class="button"
-                                        th:text="${isFollowed} ? 'Unfollow' : 'Follow'"
-                                        th:attr="aria-label=${(isFollowed ? 'Unfollow ' : 'Follow ') + other.username}">Follow</button>
+                                        th:text="${isFollowed} ? #{discover.unfollow} : #{discover.follow}"
+                                        th:attr="aria-label=${isFollowed} ? #{discover.unfollow.aria(${other.username})} : #{discover.follow.aria(${other.username})}">Follow</button>
                             </form>
                             <form th:replace="~{fragments/profile-details :: blockForm(${other}, 'feed')}"></form>
                         </div>
                     </li>
                 </ul>
-                <p class="profiles-empty" th:if="${otherProfiles.isEmpty() and query.isEmpty()}">Nobody else is sharing their profile yet.</p>
-                <p class="profiles-empty" th:if="${otherProfiles.isEmpty() and !query.isEmpty()}">
-                    Nobody in the Feed matches your search.
-                </p>
+                <p class="profiles-empty" th:if="${otherProfiles.isEmpty() and query.isEmpty()}"
+                   th:text="#{discover.others.empty}">Nobody else is sharing their profile yet.</p>
+                <p class="profiles-empty" th:if="${otherProfiles.isEmpty() and !query.isEmpty()}"
+                   th:text="#{discover.others.noMatch}">Nobody in the Feed matches your search.</p>
             </section>
             </th:block>
         </main>

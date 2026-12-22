@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Content comes from src/main/resources/profile.yml; edit that file, not this one. -->
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
     <head th:replace="~{fragments/layout :: head(${profile.pageTitle})}"></head>
     <body>
         <header th:replace="~{fragments/layout :: header('home')}"></header>
@@ -11,14 +11,14 @@
             </section>
 
             <section class="about" th:if="${!profile.aboutParagraphs().isEmpty()}">
-                <h2>About Me</h2>
+                <h2 th:text="#{home.about}">About Me</h2>
                 <p th:each="paragraph : ${profile.aboutParagraphs()}" th:text="${paragraph}">
                     A short blurb about me.
                 </p>
             </section>
 
             <section class="learn_more">
-                <h2>Learn More</h2>
+                <h2 th:text="#{home.learnMore}">Learn More</h2>
                 <p th:text="${profile.learnMore}">
                     Learn more about me.
                 </p>

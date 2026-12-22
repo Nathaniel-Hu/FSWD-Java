@@ -130,7 +130,7 @@ class BlockTests {
         mockMvc.perform(get("/discover/blocked").with(user("alice")))
                 .andExpect(content().string(stringContainsInOrder("<h2>Blocked</h2>", "<dd>bob</dd>", "<li>Java</li>")))
                 .andExpect(content().string(not(containsString("<dd>carol</dd>"))))
-                .andExpect(content().string(not(containsString("You haven't blocked anyone."))));
+                .andExpect(content().string(not(containsString("You haven&#39;t blocked anyone."))));
     }
 
     @Test
@@ -141,7 +141,7 @@ class BlockTests {
         assertThat(page("/discover", "carol")).contains("<dd>alice</dd>").contains("<dd>bob</dd>");
         assertThat(page("/discover", "bob")).contains("<dd>carol</dd>").doesNotContain("<dd>alice</dd>");
         assertThat(blocks.blockedBy("bob")).isEmpty();
-        assertThat(page("/discover/blocked", "bob")).contains("You haven't blocked anyone.");
+        assertThat(page("/discover/blocked", "bob")).contains("You haven&#39;t blocked anyone.");
     }
 
     @Test
@@ -364,7 +364,7 @@ class BlockTests {
     @Test
     void theBlockedTabSaysWhenNobodyIsBlocked() throws Exception {
         mockMvc.perform(get("/discover/blocked").with(user("alice")))
-                .andExpect(content().string(containsString("You haven't blocked anyone.")))
+                .andExpect(content().string(containsString("You haven&#39;t blocked anyone.")))
                 .andExpect(content().string(not(containsString(UNBLOCK))));
     }
 

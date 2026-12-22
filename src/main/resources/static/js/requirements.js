@@ -23,10 +23,12 @@
             // An empty field isn't marked as wrong yet
             item.classList.toggle("met", met);
             item.classList.toggle("unmet", !met && input.value !== "");
-            item.querySelector("[data-state]").textContent = met ? "(met)" : "(not met yet)";
+            item.querySelector("[data-state]").textContent = met
+                ? (list.dataset.met || "(met)") : (list.dataset.unmet || "(not met yet)");
         });
         // Makes the browser refuse to send the form, and point to this field
-        input.setCustomValidity(allMet || input.value === "" ? "" : "Please meet the requirements listed below this field.");
+        input.setCustomValidity(allMet || input.value === ""
+            ? "" : (list.dataset.invalid || "Please meet the requirements listed below this field."));
     }
 
     function updateAll(form) {

@@ -3,7 +3,7 @@
     The logged-in user's own account (see AccountController).
     Heading and intro come from src/main/resources/account.yml; the details come from the database.
 -->
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
     <head th:replace="~{fragments/layout :: head(${page.pageTitle})}"></head>
     <body>
         <header th:replace="~{fragments/layout :: header('account')}"></header>
@@ -15,128 +15,136 @@
             </p>
 
             <section class="account-section">
-                <h2>Details</h2>
+                <h2 th:text="#{account.details}">Details</h2>
                 <dl class="details-list">
-                    <dt>Username</dt>
+                    <dt th:text="#{profile.username}">Username</dt>
                     <dd th:text="${username}">username</dd>
                     <th:block th:unless="${isAdmin}">
-                        <dt>Email</dt>
-                        <dd th:text="${email ?: 'None yet'}">you@example.com</dd>
+                        <dt th:text="#{profile.email}">Email</dt>
+                        <dd th:text="${email ?: #messages.msg('account.email.none')}">you@example.com</dd>
                     </th:block>
                 </dl>
-                <p th:if="${isAdmin}">
+                <p th:if="${isAdmin}" th:text="#{account.admin.note}">
                     This is the admin account. Its password is set with ADMIN_PASSWORD when the site starts,
                     so it can't be changed here.
                 </p>
             </section>
 
             <section class="account-section">
-                <h2>Profile</h2>
-                <p>Everything here is optional. Tick "Make private" for anything you don't want shown to other people.</p>
-                <p role="status" th:if="${param.profileSaved}">Your profile is saved.</p>
+                <h2 th:text="#{account.profile}">Profile</h2>
+                <p th:text="#{account.profile.intro}">Everything here is optional. Tick "Make private" for anything you don't want shown to other people.</p>
+                <p role="status" th:if="${param.profileSaved}" th:text="#{account.profile.saved}">Your profile is saved.</p>
                 <form class="profile-form" method="post" th:action="@{/account/profile}" th:object="${profileForm}">
                     <div class="form-row">
                         <div class="profile-field">
                             <label class="field">
-                                First name
+                                <span th:text="#{profile.firstName}">First name</span>
                                 <input name="firstName" type="text" maxlength="50" autocomplete="given-name"
                                        th:value="*{firstName}" th:attr="aria-invalid=${#fields.hasErrors('firstName') ? 'true' : null}">
                                 <span class="field-error" th:each="error : ${#fields.errors('firstName')}" th:text="${error}"></span>
                             </label>
                             <label class="private-toggle">
-                                <input name="firstNamePrivate" type="checkbox" value="true" th:checked="*{firstNamePrivate}" aria-label="Make private: First name">
-                                Make private
+                                <input name="firstNamePrivate" type="checkbox" value="true" th:checked="*{firstNamePrivate}" aria-label="Make private: First name"
+                                   th:aria-label="#{account.makePrivateFor(#{profile.firstName})}">
+                                <span th:text="#{account.makePrivate}">Make private</span>
                             </label>
                         </div>
                         <div class="profile-field">
                             <label class="field">
-                                Last name
+                                <span th:text="#{profile.lastName}">Last name</span>
                                 <input name="lastName" type="text" maxlength="50" autocomplete="family-name"
                                        th:value="*{lastName}" th:attr="aria-invalid=${#fields.hasErrors('lastName') ? 'true' : null}">
                                 <span class="field-error" th:each="error : ${#fields.errors('lastName')}" th:text="${error}"></span>
                             </label>
                             <label class="private-toggle">
-                                <input name="lastNamePrivate" type="checkbox" value="true" th:checked="*{lastNamePrivate}" aria-label="Make private: Last name">
-                                Make private
+                                <input name="lastNamePrivate" type="checkbox" value="true" th:checked="*{lastNamePrivate}" aria-label="Make private: Last name"
+                                   th:aria-label="#{account.makePrivateFor(#{profile.lastName})}">
+                                <span th:text="#{account.makePrivate}">Make private</span>
                             </label>
                         </div>
                     </div>
                     <!-- Only the checkbox is saved here: a new address has to be confirmed first -->
                     <div class="profile-field" th:if="${email != null or !isAdmin}">
                         <label class="field">
-                            <span>Email <span class="optional" th:unless="${isAdmin}"
-                                              th:text="${email == null ? '(add one below)' : '(change it below)'}">(change it below)</span></span>
+                            <span><span th:text="#{profile.email}">Email</span> <span class="optional" th:unless="${isAdmin}"
+                                              th:text="${email == null} ? #{account.email.addBelow} : #{account.email.changeBelow}">(change it below)</span></span>
                             <input type="email" disabled th:value="${email}">
                         </label>
                         <label class="private-toggle">
-                            <input name="emailPrivate" type="checkbox" value="true" th:checked="*{emailPrivate}" aria-label="Make private: Email">
-                            Make private
+                            <input name="emailPrivate" type="checkbox" value="true" th:checked="*{emailPrivate}" aria-label="Make private: Email"
+                                   th:aria-label="#{account.makePrivateFor(#{profile.email})}">
+                            <span th:text="#{account.makePrivate}">Make private</span>
                         </label>
                     </div>
                     <!-- No email to show a checkbox for, so keep the setting as it is -->
                     <input type="hidden" name="emailPrivate" th:value="*{emailPrivate}" th:if="${email == null and isAdmin}">
                     <div class="profile-field">
                         <label class="field">
-                            Location
-                            <input name="location" type="text" maxlength="100" placeholder="City, Country"
+                            <span th:text="#{profile.location}">Location</span>
+                            <input name="location" type="text" maxlength="100" placeholder="City, Country" th:placeholder="#{account.location.placeholder}"
                                    th:value="*{location}" th:attr="aria-invalid=${#fields.hasErrors('location') ? 'true' : null}">
                             <span class="field-error" th:each="error : ${#fields.errors('location')}" th:text="${error}"></span>
                         </label>
                         <label class="private-toggle">
-                            <input name="locationPrivate" type="checkbox" value="true" th:checked="*{locationPrivate}" aria-label="Make private: Location">
-                            Make private
+                            <input name="locationPrivate" type="checkbox" value="true" th:checked="*{locationPrivate}" aria-label="Make private: Location"
+                                   th:aria-label="#{account.makePrivateFor(#{profile.location})}">
+                            <span th:text="#{account.makePrivate}">Make private</span>
                         </label>
                     </div>
                     <div class="profile-field">
                         <label class="field">
-                            LinkedIn
+                            <span th:text="#{profile.linkedin}">LinkedIn</span>
                             <input name="linkedinUrl" type="text" maxlength="200" inputmode="url" placeholder="linkedin.com/in/your-name"
                                    th:value="*{linkedinUrl}" th:attr="aria-invalid=${#fields.hasErrors('linkedinUrl') ? 'true' : null}">
                             <span class="field-error" th:each="error : ${#fields.errors('linkedinUrl')}" th:text="${error}"></span>
                         </label>
                         <label class="private-toggle">
-                            <input name="linkedinPrivate" type="checkbox" value="true" th:checked="*{linkedinPrivate}" aria-label="Make private: LinkedIn">
-                            Make private
+                            <input name="linkedinPrivate" type="checkbox" value="true" th:checked="*{linkedinPrivate}" aria-label="Make private: LinkedIn"
+                                   th:aria-label="#{account.makePrivateFor(#{profile.linkedin})}">
+                            <span th:text="#{account.makePrivate}">Make private</span>
                         </label>
                     </div>
                     <div class="profile-field">
                         <label class="field">
-                            GitHub
+                            <span th:text="#{profile.github}">GitHub</span>
                             <input name="githubUrl" type="text" maxlength="200" inputmode="url" placeholder="github.com/your-name"
                                    th:value="*{githubUrl}" th:attr="aria-invalid=${#fields.hasErrors('githubUrl') ? 'true' : null}">
                             <span class="field-error" th:each="error : ${#fields.errors('githubUrl')}" th:text="${error}"></span>
                         </label>
                         <label class="private-toggle">
-                            <input name="githubPrivate" type="checkbox" value="true" th:checked="*{githubPrivate}" aria-label="Make private: GitHub">
-                            Make private
+                            <input name="githubPrivate" type="checkbox" value="true" th:checked="*{githubPrivate}" aria-label="Make private: GitHub"
+                                   th:aria-label="#{account.makePrivateFor(#{profile.github})}">
+                            <span th:text="#{account.makePrivate}">Make private</span>
                         </label>
                     </div>
                     <div class="form-actions">
-                        <button class="button" type="submit">Save profile</button>
+                        <button class="button" type="submit" th:text="#{account.profile.save}">Save profile</button>
                     </div>
                 </form>
             </section>
 
             <section class="account-section" id="search">
-                <h2>Search</h2>
-                <p>
+                <h2 th:text="#{account.search}">Search</h2>
+                <p th:text="#{account.search.intro}">
                     Other people can find you on the Discover page by searching for your username or your tags.
                     Tick a box to stop that. You'll still be listed there when nobody searches, and tags that
                     you've made private are never found.
                 </p>
-                <p role="status" th:if="${param.searchSaved}">Your search setting is saved.</p>
+                <p role="status" th:if="${param.searchSaved}" th:text="#{account.search.saved}">Your search setting is saved.</p>
                 <form class="tags-privacy-form" method="post" th:action="@{/account/search}">
                     <label class="private-toggle">
                         <input name="hideUsernameFromSearch" type="checkbox" value="true"
-                               th:checked="${!usernameSearchable}" aria-label="Hide from search: Username">
-                        Hide my username from search
+                               th:checked="${!usernameSearchable}" aria-label="Hide from search: Username"
+                               th:aria-label="#{account.hideFromSearchFor(#{profile.username})}">
+                        <span th:text="#{account.search.hideUsername}">Hide my username from search</span>
                     </label>
                     <label class="private-toggle">
                         <input name="hideTagsFromSearch" type="checkbox" value="true"
-                               th:checked="${!tagsSearchable}" aria-label="Hide from search: Tags">
-                        Hide my tags from search
+                               th:checked="${!tagsSearchable}" aria-label="Hide from search: Tags"
+                               th:aria-label="#{account.hideFromSearchFor(#{profile.tags})}">
+                        <span th:text="#{account.search.hideTags}">Hide my tags from search</span>
                     </label>
-                    <button class="button" type="submit">Save search setting</button>
+                    <button class="button" type="submit" th:text="#{account.search.save}">Save search setting</button>
                 </form>
             </section>
 
@@ -146,93 +154,100 @@
                 After a mistake, tagMistake has what was typed and why, for the form it came from.
             -->
             <section class="account-section" id="tags">
-                <h2>Tags</h2>
-                <p>
-                    Add up to <span th:text="${tagsMax}">20</span> tags about yourself, like your skills or interests.
+                <h2 th:text="#{profile.tags}">Tags</h2>
+                <p th:text="#{account.tags.intro(${tagsMax})}">
+                    Add up to 20 tags about yourself, like your skills or interests.
                     A tag can be more than one word.
                 </p>
-                <p role="status" th:if="${param.tagAdded}">Your tag is added.</p>
-                <p role="status" th:if="${param.tagSaved}">Your tag is saved.</p>
-                <p role="status" th:if="${param.tagDeleted}">Your tag is deleted.</p>
-                <p role="status" th:if="${param.tagsPrivacySaved}">Your tag privacy is saved.</p>
+                <p role="status" th:if="${param.tagAdded}" th:text="#{account.tags.added}">Your tag is added.</p>
+                <p role="status" th:if="${param.tagSaved}" th:text="#{account.tags.saved}">Your tag is saved.</p>
+                <p role="status" th:if="${param.tagDeleted}" th:text="#{account.tags.deleted}">Your tag is deleted.</p>
+                <p role="status" th:if="${param.tagsPrivacySaved}" th:text="#{account.tags.privacySaved}">Your tag privacy is saved.</p>
                 <!-- One setting for all tags -->
                 <form class="tags-privacy-form" method="post" th:action="@{/account/tags/privacy}">
                     <label class="private-toggle">
-                        <input name="tagsPrivate" type="checkbox" value="true" th:checked="${tagsPrivate}" aria-label="Make private: Tags">
-                        Make private
+                        <input name="tagsPrivate" type="checkbox" value="true" th:checked="${tagsPrivate}" aria-label="Make private: Tags"
+                                   th:aria-label="#{account.makePrivateFor(#{profile.tags})}">
+                        <span th:text="#{account.makePrivate}">Make private</span>
                     </label>
-                    <button class="button" type="submit">Save privacy</button>
+                    <button class="button" type="submit" th:text="#{account.tags.savePrivacy}">Save privacy</button>
                 </form>
-                <p class="tags-empty" th:if="${#lists.isEmpty(tags)}">No tags yet.</p>
+                <p class="tags-empty" th:if="${#lists.isEmpty(tags)}" th:text="#{account.tags.empty}">No tags yet.</p>
                 <ul class="tag-list" th:unless="${#lists.isEmpty(tags)}">
                     <li th:each="tag : ${tags}"
                         th:with="mistake=${tagMistake != null and tagMistake.oldTag() == tag ? tagMistake : null}">
                         <form class="tag-form" method="post" th:action="@{/account/tags/edit}">
                             <input type="hidden" name="oldTag" th:value="${tag}">
                             <label class="field">
-                                <span class="visually-hidden" th:text="|Tag: ${tag}|">Tag</span>
+                                <span class="visually-hidden" th:text="#{account.tag.label(${tag})}">Tag</span>
                                 <input name="tag" type="text" required th:maxlength="${tagMax}"
                                        th:value="${mistake != null ? mistake.tag() : tag}"
                                        th:attr="aria-invalid=${mistake != null ? 'true' : null}">
                                 <span class="field-error" th:if="${mistake != null}" th:text="${mistake.message()}"></span>
                             </label>
-                            <button class="button" type="submit" th:attr="aria-label=|Save tag: ${tag}|">Save</button>
+                            <button class="button" type="submit" th:attr="aria-label=#{account.tag.save.aria(${tag})}"
+                                    th:text="#{account.tag.save}">Save</button>
                             <!-- formnovalidate: deleting works even after the text was cleared -->
                             <button class="button button-danger" type="submit" formnovalidate
-                                    th:formaction="@{/account/tags/delete}" th:attr="aria-label=|Delete tag: ${tag}|">Delete</button>
+                                    th:formaction="@{/account/tags/delete}" th:attr="aria-label=#{account.tag.delete.aria(${tag})}"
+                                    th:text="#{account.tag.delete}">Delete</button>
                         </form>
                     </li>
                 </ul>
-                <p th:if="${#lists.size(tags) >= tagsMax}">You have the most tags you can. Delete one to add another.</p>
+                <p th:if="${#lists.size(tags) >= tagsMax}" th:text="#{account.tags.full}">You have the most tags you can. Delete one to add another.</p>
                 <form class="tag-form" method="post" th:action="@{/account/tags}"
                       th:if="${#lists.size(tags) < tagsMax}"
                       th:with="mistake=${tagMistake != null and tagMistake.oldTag() == null ? tagMistake : null}">
                     <label class="field">
-                        <span class="visually-hidden">New tag</span>
-                        <input name="tag" type="text" required th:maxlength="${tagMax}" placeholder="New tag, like Spring Boot"
+                        <span class="visually-hidden" th:text="#{account.tag.new}">New tag</span>
+                        <input name="tag" type="text" required th:maxlength="${tagMax}" placeholder="New tag, like Spring Boot" th:placeholder="#{account.tag.new.placeholder}"
                                th:value="${mistake != null ? mistake.tag() : null}"
                                th:attr="aria-invalid=${mistake != null ? 'true' : null}">
                         <span class="field-error" th:if="${mistake != null}" th:text="${mistake.message()}"></span>
                     </label>
-                    <button class="button" type="submit">Add tag</button>
+                    <button class="button" type="submit" th:text="#{account.tag.add}">Add tag</button>
                 </form>
             </section>
 
             <th:block th:unless="${isAdmin}">
                 <section class="account-section">
-                    <h2>Password</h2>
-                    <p role="status" th:if="${param.sent}">
+                    <h2 th:text="#{login.password}">Password</h2>
+                    <p role="status" th:if="${param.sent}" th:text="#{account.password.sent}">
                         We've sent a link to your email address. Nothing there? Check your spam folder, or wait a minute and try again.
                     </p>
-                    <p th:if="${email == null}">Add an email address below to be able to change or reset your password.</p>
+                    <p th:if="${email == null}" th:text="#{account.password.needEmail}">Add an email address below to be able to change or reset your password.</p>
                     <form method="post" th:action="@{/account/password-link}" th:if="${email != null}">
-                        <p>To change your password, get a link sent to <strong th:text="${email}">you@example.com</strong>.</p>
-                        <button class="button" type="submit">Email me a link</button>
+                        <p>
+                            <span th:text="#{account.password.link.before}">To change your password, get a link sent to</span>
+                            <strong th:text="${email}">you@example.com</strong><span th:text="#{account.password.link.after}">.</span>
+                        </p>
+                        <button class="button" type="submit" th:text="#{account.password.link.button}">Email me a link</button>
                     </form>
                 </section>
 
                 <section class="account-section">
-                    <h2 th:text="${email == null ? 'Add an email address' : 'Change your email address'}">Email address</h2>
-                    <p role="status" th:if="${param.emailConfirmed}">Your new email address is confirmed.</p>
+                    <h2 th:text="${email == null} ? #{account.email.add} : #{account.email.change}">Email address</h2>
+                    <p role="status" th:if="${param.emailConfirmed}" th:text="#{account.email.confirmed}">Your new email address is confirmed.</p>
                     <p role="status" th:if="${pendingEmail != null}">
-                        We've sent a link to <strong th:text="${pendingEmail}">new@example.com</strong>. Open it to confirm the address.
-                        Nothing there? Check your spam folder, or enter the address again below for a new link.
+                        <span th:text="#{account.email.pending.before}">We've sent a link to</span>
+                        <strong th:text="${pendingEmail}">new@example.com</strong><span th:text="#{account.email.pending.after}">. Open it to confirm the address.
+                        Nothing there? Check your spam folder, or enter the address again below for a new link.</span>
                     </p>
                     <form class="login-form" method="post" th:action="@{/account/email}" th:object="${form}">
                         <label class="field">
-                            New email
+                            <span th:text="#{account.email.new}">New email</span>
                             <input name="email" type="email" required maxlength="254" autocomplete="email"
                                    th:value="*{email}" th:attr="aria-invalid=${#fields.hasErrors('email') ? 'true' : null}">
                             <span class="field-error" th:each="error : ${#fields.errors('email')}" th:text="${error}"></span>
                         </label>
                         <label class="field">
-                            Current password
+                            <span th:text="#{account.email.currentPassword}">Current password</span>
                             <input name="currentPassword" type="password" required autocomplete="current-password"
                                    th:attr="aria-invalid=${#fields.hasErrors('currentPassword') ? 'true' : null}">
                             <span class="field-error" th:each="error : ${#fields.errors('currentPassword')}" th:text="${error}"></span>
                         </label>
                         <div class="form-actions">
-                            <button class="button" type="submit">Send confirmation link</button>
+                            <button class="button" type="submit" th:text="#{account.email.send}">Send confirmation link</button>
                         </div>
                     </form>
                 </section>

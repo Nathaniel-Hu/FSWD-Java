@@ -9,7 +9,7 @@
           "Delete"                       -> DELETE /api/scriptures/{id}
     The script finds the parts of the page by the element ids below.
 -->
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
     <head th:replace="~{fragments/layout :: head(${page.pageTitle})}"></head>
     <body>
         <header th:replace="~{fragments/layout :: header('scripture')}"></header>
