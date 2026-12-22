@@ -5,6 +5,8 @@ import java.security.Principal;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -32,16 +34,18 @@ public class AccountController {
     private final PasswordLinkService links;
     private final AccountMailer mailer;
     private final AttemptLimits limits;
+    private final MessageSource messages;
 
     public AccountController(PagesProperties pages, UserAccountService accounts,
             EmailConfirmationService confirmations, PasswordLinkService links, AccountMailer mailer,
-            AttemptLimits limits) {
+            AttemptLimits limits, MessageSource messages) {
         this.pages = pages;
         this.accounts = accounts;
         this.confirmations = confirmations;
         this.links = links;
         this.mailer = mailer;
         this.limits = limits;
+        this.messages = messages;
     }
 
     @GetMapping("/account")
@@ -104,7 +108,8 @@ public class AccountController {
             String oldTag, String tag) {
         return switch (result) {
             case SAVED -> "redirect:/account?" + doneParameter + "#tags";
-            case DUPLICATE -> showTagMistake(model, user, oldTag, tag, "You already have that tag.");
+            case DUPLICATE -> showTagMistake(model, user, oldTag, tag,
+                    messages.getMessage("validation.tag.duplicate", null, LocaleContextHolder.getLocale()));
             // Only from a page shown before the tags changed, e.g. in another tab. Show them as they
             // are now: with the most tags, the page says so in place of the form for adding one.
             case TOO_MANY, NOT_FOUND -> "redirect:/account#tags";
@@ -152,14 +157,16 @@ public class AccountController {
     // Counts towards two limits: wrong passwords (like a login) and confirmation emails (like a sign-up)
     private void changeEmail(EmailForm form, BindingResult errors, String username, String ipAddress) {
         if (!limits.wrongPasswords().tryAttempt(ipAddress)) {
-            errors.rejectValue("currentPassword", "tooMany", "Too many wrong passwords. Try again in "
-                    + limits.wrongPasswords().waitMinutes(ipAddress) + " min.");
+            Long minutes = limits.wrongPasswords().waitMinutes(ipAddress);
+            errors.rejectValue("currentPassword", "validation.password.tooMany", new Object[] { minutes },
+                    "Too many wrong passwords. Try again in " + minutes + " min.");
             return;
         }
         if (!limits.signups().tryAttempt(ipAddress)) {
             limits.wrongPasswords().giveBack(ipAddress);
-            errors.rejectValue("email", "tooMany", "We've sent too many links. Try again in "
-                    + limits.signups().waitMinutes(ipAddress) + " min.");
+            Long minutes = limits.signups().waitMinutes(ipAddress);
+            errors.rejectValue("email", "validation.email.tooManyLinks", new Object[] { minutes },
+                    "We've sent too many links. Try again in " + minutes + " min.");
             return;
         }
 
@@ -171,9 +178,11 @@ public class AccountController {
             limits.signups().giveBack(ipAddress);
         }
         switch (result) {
-            case WRONG_PASSWORD -> errors.rejectValue("currentPassword", "wrong", "Wrong password.");
-            case EMAIL_TAKEN -> errors.rejectValue("email", "taken", "There's already an account with that email.");
-            case TOO_SOON -> errors.rejectValue("email", "tooSoon",
+            case WRONG_PASSWORD -> errors.rejectValue("currentPassword", "validation.password.wrong", null,
+                    "Wrong password.");
+            case EMAIL_TAKEN -> errors.rejectValue("email", "validation.email.taken", null,
+                    "There's already an account with that email.");
+            case TOO_SOON -> errors.rejectValue("email", "validation.email.tooSoon", null,
                     "We just sent you a link. Wait a minute before asking for another.");
             case CONFIRMATION_NEEDED -> confirmations.createLink(username).ifPresent(mailer::sendConfirmationLink);
             // Only reached if a new EmailChangeResult is added without handling it here

@@ -12,7 +12,7 @@
             th:data-met="#{requirements.met}" th:data-unmet="#{requirements.unmet}"
             th:data-invalid="#{requirements.invalid}">
             <li th:each="requirement : ${requirements}" th:data-pattern="${requirement.pattern}">
-                <span th:text="${requirement.text}">At least 1 number</span>
+                <span th:text="#{${requirement.messageKey}}">At least 1 number</span>
                 <span class="visually-hidden" data-state></span>
             </li>
         </ul>

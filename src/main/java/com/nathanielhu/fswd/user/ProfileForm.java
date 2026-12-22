@@ -10,17 +10,19 @@ import jakarta.validation.constraints.Size;
  *
  * <p>The links must go to a LinkedIn or GitHub profile. That also keeps out harmful ones like
  * {@code javascript:...}, so they're safe to show as links.
+ *
+ * <p>The error messages are keys in the message files ({@code {key}}), shown in the visitor's language.
  */
 public record ProfileForm(
-        @Size(max = UserAccount.NAME_MAX, message = "Use at most {max} characters.") String firstName,
-        @Size(max = UserAccount.NAME_MAX, message = "Use at most {max} characters.") String lastName,
-        @Size(max = UserAccount.LOCATION_MAX, message = "Use at most {max} characters.") String location,
-        @Size(max = UserAccount.LINK_MAX, message = "Use at most {max} characters.")
+        @Size(max = UserAccount.NAME_MAX, message = "{validation.maxLength}") String firstName,
+        @Size(max = UserAccount.NAME_MAX, message = "{validation.maxLength}") String lastName,
+        @Size(max = UserAccount.LOCATION_MAX, message = "{validation.maxLength}") String location,
+        @Size(max = UserAccount.LINK_MAX, message = "{validation.maxLength}")
         @Pattern(regexp = "(?i)https://(?:[a-z]+\\.)?linkedin\\.com/in/[^\\s/?#]+(?:[/?#]\\S*)?",
-                message = "Enter a link to a LinkedIn profile, like linkedin.com/in/your-name.") String linkedinUrl,
-        @Size(max = UserAccount.LINK_MAX, message = "Use at most {max} characters.")
+                message = "{validation.linkedin}") String linkedinUrl,
+        @Size(max = UserAccount.LINK_MAX, message = "{validation.maxLength}")
         @Pattern(regexp = "(?i)https://(?:www\\.)?github\\.com/[a-z0-9\\-]+/?(?:[?#]\\S*)?",
-                message = "Enter a link to a GitHub profile, like github.com/your-name.") String githubUrl,
+                message = "{validation.github}") String githubUrl,
         Boolean firstNamePrivate,
         Boolean lastNamePrivate,
         Boolean locationPrivate,

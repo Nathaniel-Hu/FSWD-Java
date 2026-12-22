@@ -4,6 +4,9 @@ import java.time.Duration;
 import java.util.Locale;
 
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.i18n.LocaleContext;
+import org.springframework.context.i18n.LocaleContextHolder;
+import org.springframework.core.task.TaskDecorator;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.LocaleResolver;
 import org.springframework.web.servlet.i18n.CookieLocaleResolver;
@@ -17,6 +20,26 @@ import org.springframework.web.servlet.i18n.CookieLocaleResolver;
 public class LocaleConfig {
 
     static final String COOKIE = "lang";
+
+    /**
+     * Background tasks (like sending an email, see AccountMailer) run on another thread, which doesn't know
+     * the request's language. Spring Boot gives every task it runs the language of the thread that started it.
+     */
+    @Bean
+    public TaskDecorator localeTaskDecorator() {
+        return task -> {
+            LocaleContext locale = LocaleContextHolder.getLocaleContext();
+            return () -> {
+                LocaleContext previous = LocaleContextHolder.getLocaleContext();
+                LocaleContextHolder.setLocaleContext(locale);
+                try {
+                    task.run();
+                } finally {
+                    LocaleContextHolder.setLocaleContext(previous);
+                }
+            };
+        };
+    }
 
     // The bean has to be called "localeResolver" for Spring MVC to use it
     @Bean
