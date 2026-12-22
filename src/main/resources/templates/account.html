@@ -120,15 +120,21 @@
             <section class="account-section" id="search">
                 <h2>Search</h2>
                 <p>
-                    Other people can find you on the Discover page by searching for your username.
-                    Tick the box to stop that. You'll still be listed there when nobody searches.
+                    Other people can find you on the Discover page by searching for your username or your tags.
+                    Tick a box to stop that. You'll still be listed there when nobody searches, and tags that
+                    you've made private are never found.
                 </p>
                 <p role="status" th:if="${param.searchSaved}">Your search setting is saved.</p>
                 <form class="tags-privacy-form" method="post" th:action="@{/account/search}">
                     <label class="private-toggle">
-                        <input name="hideFromSearch" type="checkbox" value="true" th:checked="${!searchable}"
-                               aria-label="Hide me from search: Username">
-                        Hide me from search
+                        <input name="hideUsernameFromSearch" type="checkbox" value="true"
+                               th:checked="${!usernameSearchable}" aria-label="Hide from search: Username">
+                        Hide my username from search
+                    </label>
+                    <label class="private-toggle">
+                        <input name="hideTagsFromSearch" type="checkbox" value="true"
+                               th:checked="${!tagsSearchable}" aria-label="Hide from search: Tags">
+                        Hide my tags from search
                     </label>
                     <button class="button" type="submit">Save search setting</button>
                 </form>

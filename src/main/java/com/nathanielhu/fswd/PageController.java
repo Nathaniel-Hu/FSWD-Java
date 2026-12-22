@@ -192,18 +192,13 @@ public class PageController {
     }
 
     // Only the profiles whose username or tag contains the search text, ignoring case; all of them if there's none.
-    // People who turned off being found by username are never in the results.
+    // Each profile is looked at once, so nobody is listed twice. Whether a profile can be found by its username
+    // or its tags, and which tags it has, is up to its owner (see PublicProfile.foundBy).
     private static List<PublicProfile> matching(List<PublicProfile> profiles, String query) {
         String text = searchText(query);
         return text.isEmpty() ? profiles : profiles.stream()
-                .filter(PublicProfile::searchable)
-                .filter(profile -> matches(profile, text))
+                .filter(profile -> profile.foundBy(text))
                 .toList();
-    }
-
-    private static boolean matches(PublicProfile profile, String text) {
-        return profile.username().toLowerCase(Locale.ROOT).contains(text)
-                || profile.tags().stream().anyMatch(tag -> tag.toLowerCase(Locale.ROOT).contains(text));
     }
 
     private static String searchText(String query) {

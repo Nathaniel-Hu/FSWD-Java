@@ -118,8 +118,8 @@ public class UserAccountService implements UserDetailsService {
     }
 
     @Transactional
-    void updateSearchable(String username, boolean searchable) {
-        find(username).setSearchable(searchable); // Saved when the transaction ends
+    void updateSearchable(String username, boolean usernameSearchable, boolean tagsSearchable) {
+        find(username).setSearchable(usernameSearchable, tagsSearchable); // Saved when the transaction ends
     }
 
     @Transactional

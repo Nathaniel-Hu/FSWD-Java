@@ -85,10 +85,11 @@ public class AccountController {
         return "redirect:/account?tagDeleted#tags";
     }
 
-    // Browsers only send a ticked checkbox, so a missing hideFromSearch means the user can be found
+    // Browsers only send a ticked checkbox, so a missing one means the user can be found that way
     @PostMapping("/account/search")
-    public String saveSearchable(@RequestParam(defaultValue = "false") boolean hideFromSearch, Principal user) {
-        accounts.updateSearchable(user.getName(), !hideFromSearch);
+    public String saveSearchable(@RequestParam(defaultValue = "false") boolean hideUsernameFromSearch,
+            @RequestParam(defaultValue = "false") boolean hideTagsFromSearch, Principal user) {
+        accounts.updateSearchable(user.getName(), !hideUsernameFromSearch, !hideTagsFromSearch);
         return "redirect:/account?searchSaved#search";
     }
 
@@ -190,7 +191,8 @@ public class AccountController {
             model.addAttribute("profileForm", ProfileForm.of(account));
         }
         model.addAttribute("tags", accounts.tags(user.getName()));
-        model.addAttribute("searchable", account.isSearchable());
+        model.addAttribute("usernameSearchable", account.isUsernameSearchable());
+        model.addAttribute("tagsSearchable", account.isTagsSearchable());
         model.addAttribute("tagsPrivate", account.isTagsPrivate());
         model.addAttribute("tagsMax", UserAccount.TAGS_MAX);
         model.addAttribute("tagMax", UserAccount.TAG_MAX);
