@@ -1,23 +1,22 @@
 <!DOCTYPE html>
 <!-- Creates a regular user account (see SignupController), then goes to check-email.html. -->
 <html lang="en" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
-    <head th:replace="~{fragments/layout :: head('Sign up')}"></head>
+    <head th:replace="~{fragments/layout :: head(#{signup.title})}"></head>
     <body>
         <header th:replace="~{fragments/layout :: header('signup')}"></header>
 
         <main>
-            <h1>Sign up</h1>
-            <p>With an account you can comment on blog posts. We'll email you a link to confirm your address.</p>
+            <h1 th:text="#{signup.title}">Sign up</h1>
+            <p th:text="#{signup.intro}">With an account you can comment on blog posts. We'll email you a link to confirm your address.</p>
 
-            <p class="form-error" role="alert" th:if="${waitMinutes != null}">
-                Too many sign-ups. Try again in <span th:text="${waitMinutes == 1 ? '1 minute' : waitMinutes + ' minutes'}">15 minutes</span>.
-            </p>
+            <p class="form-error" role="alert" th:if="${waitMinutes != null}"
+               th:text="#{signup.tooMany(${waitMinutes})}">Too many sign-ups. Try again in 15 minutes.</p>
 
             <form class="login-form" method="post" th:action="@{/signup}" th:object="${form}">
                 <input type="hidden" name="from" th:if="${from}" th:value="${from}">
                 <div>
                     <label class="field">
-                        Username
+                        <span th:text="#{login.username}">Username</span>
                         <input name="username" type="text" required autocomplete="username" autofocus
                                aria-describedby="username-requirements"
                                th:value="*{username}" th:attr="aria-invalid=${#fields.hasErrors('username') ? 'true' : null}">
@@ -27,7 +26,7 @@
                 </div>
                 <div>
                     <label class="field">
-                        Email
+                        <span th:text="#{signup.email}">Email</span>
                         <input name="email" type="email" required maxlength="254" autocomplete="email"
                                aria-describedby="email-requirements"
                                th:value="*{email}" th:attr="aria-invalid=${#fields.hasErrors('email') ? 'true' : null}">
@@ -37,11 +36,11 @@
                 </div>
                 <th:block th:replace="~{fragments/new-password-fields :: fields}"></th:block>
                 <div class="form-actions">
-                    <button class="button" type="submit">Sign up</button>
+                    <button class="button" type="submit" th:text="#{signup.title}">Sign up</button>
                 </div>
             </form>
 
-            <p>Already have an account? <a th:href="@{/login(from=${from})}">Log in</a></p>
+            <p><span th:text="#{signup.haveAccount}">Already have an account?</span> <a th:href="@{/login(from=${from})}" th:text="#{login.title}">Log in</a></p>
         </main>
 
         <footer th:replace="~{fragments/layout :: footer}"></footer>

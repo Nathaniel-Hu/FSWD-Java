@@ -11,8 +11,11 @@
 
     function updateButton() {
         const next = currentTheme() === "dark" ? "light" : "dark";
-        button.textContent = next === "light" ? "☀️ Light" : "🌙 Dark";
-        button.setAttribute("aria-label", "Switch to " + next + " mode");
+        // The words are in the button's data attributes, in the page's language (see fragments/layout.html)
+        const text = button.dataset;
+        button.textContent = next === "light" ? (text.light || "☀️ Light") : (text.dark || "🌙 Dark");
+        button.setAttribute("aria-label", next === "light"
+            ? (text.toLight || "Switch to light mode") : (text.toDark || "Switch to dark mode"));
     }
 
     button.addEventListener("click", function () {

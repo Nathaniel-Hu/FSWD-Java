@@ -1,13 +1,16 @@
 <!DOCTYPE html>
 <!--
     The checklist under a form field: list(fieldName, requirements), with a list of Requirement objects.
-    js/requirements.js marks each one as met or not while typing. Without JavaScript it's a plain list.
+    js/requirements.js marks each one as met or not while typing, with the words in the list's data-met,
+    data-unmet and data-invalid (in the page's language). Without JavaScript it's a plain list.
     The field needs aria-describedby="{fieldName}-requirements", so screen readers read the list too.
 -->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
     <body>
         <ul class="requirements" th:fragment="list(fieldName, requirements)"
-            th:id="|${fieldName}-requirements|" th:data-field="${fieldName}">
+            th:id="|${fieldName}-requirements|" th:data-field="${fieldName}"
+            th:data-met="#{requirements.met}" th:data-unmet="#{requirements.unmet}"
+            th:data-invalid="#{requirements.invalid}">
             <li th:each="requirement : ${requirements}" th:data-pattern="${requirement.pattern}">
                 <span th:text="${requirement.text}">At least 1 number</span>
                 <span class="visually-hidden" data-state></span>
