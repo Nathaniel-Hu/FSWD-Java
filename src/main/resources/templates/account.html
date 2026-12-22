@@ -117,6 +117,23 @@
                 </form>
             </section>
 
+            <section class="account-section" id="search">
+                <h2>Search</h2>
+                <p>
+                    Other people can find you on the Discover page by searching for your username.
+                    Tick the box to stop that. You'll still be listed there when nobody searches.
+                </p>
+                <p role="status" th:if="${param.searchSaved}">Your search setting is saved.</p>
+                <form class="tags-privacy-form" method="post" th:action="@{/account/search}">
+                    <label class="private-toggle">
+                        <input name="hideFromSearch" type="checkbox" value="true" th:checked="${!searchable}"
+                               aria-label="Hide me from search: Username">
+                        Hide me from search
+                    </label>
+                    <button class="button" type="submit">Save search setting</button>
+                </form>
+            </section>
+
             <!--
                 Each tag is its own small form: Save sends the changed text, Delete sends the form
                 to /account/tags/delete instead. oldTag says which tag it was.

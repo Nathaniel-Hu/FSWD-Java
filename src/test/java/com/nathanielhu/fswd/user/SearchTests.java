@@ -1,9 +1,18 @@
 package com.nathanielhu.fswd.user;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.matchesPattern;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import jakarta.persistence.EntityManager;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -11,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
 /** The search box on each Discover tab, which only searches the people on that tab. */
@@ -30,6 +40,9 @@ class SearchTests {
 
     @Autowired
     private BlockService blocks;
+
+    @Autowired
+    private EntityManager entityManager;
 
     @BeforeEach
     void createUsers() {
@@ -109,5 +122,72 @@ class SearchTests {
         assertThat(lists(page("/discover/blocked", "alan"), "alan")).isFalse();
         // Searching the feed doesn't find people who are blocked
         assertThat(lists(page("/discover", "bob"), "bob")).isFalse();
+    }
+
+    // ---------- Turning off being found by username ----------
+
+    // Like a browser: the checkbox is only sent when it's ticked
+    private ResultActions setSearchable(String username, boolean searchable) throws Exception {
+        var request = post("/account/search").with(user(username)).with(csrf());
+        return mockMvc.perform(searchable ? request : request.param("hideFromSearch", "true"));
+    }
+
+    private boolean isSearchable(String username) {
+        entityManager.flush();
+        entityManager.clear();
+        return repository.findByUsername(username).orElseThrow().isSearchable();
+    }
+
+    @Test
+    void peopleCanBeFoundUntilTheyTurnItOff() throws Exception {
+        assertThat(isSearchable("bob")).isTrue();
+        mockMvc.perform(get("/account").with(user("bob")))
+                .andExpect(content().string(containsString("name=\"hideFromSearch\"")))
+                .andExpect(content().string(not(matchesPattern(
+                        "(?s).*name=\"hideFromSearch\"[^>]* checked=\"checked\".*"))));
+    }
+
+    @Test
+    void theSettingCanBeTurnedOffAndOnAgain() throws Exception {
+        setSearchable("bob", false).andExpect(redirectedUrl("/account?searchSaved#search"));
+        assertThat(isSearchable("bob")).isFalse();
+        mockMvc.perform(get("/account?searchSaved").with(user("bob")))
+                .andExpect(content().string(containsString("Your search setting is saved.")))
+                .andExpect(content().string(matchesPattern(
+                        "(?s).*name=\"hideFromSearch\"[^>]* checked=\"checked\".*")));
+
+        setSearchable("bob", true);
+        assertThat(isSearchable("bob")).isTrue();
+    }
+
+    @Test
+    void someoneWhoTurnedItOffIsNotFoundOnAnyTab() throws Exception {
+        follows.follow("bob", "alice");
+        follows.follow("alice", "bob");
+        blocks.block("alice", "malcolm");
+        setSearchable("bob", false);
+        setSearchable("malcolm", false);
+
+        assertThat(lists(page("/discover", "bob"), "bob")).isFalse();
+        assertThat(lists(page("/discover/followers", "bob"), "bob")).isFalse();
+        assertThat(lists(page("/discover/following", "bob"), "bob")).isFalse();
+        assertThat(lists(page("/discover/blocked", "malcolm"), "malcolm")).isFalse();
+        // Still listed when nobody searches, and others are unaffected
+        assertThat(lists(page("/discover", null), "bob")).isTrue();
+        assertThat(lists(page("/discover/blocked", null), "malcolm")).isTrue();
+        assertThat(lists(page("/discover", "al"), "alan")).isTrue();
+        // They can't be found, but they can still search for others
+        var found = mockMvc.perform(get("/discover").with(user("bob")).param("q", "alan"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(lists(found, "alan")).isTrue();
+    }
+
+    @Test
+    void changingTheSettingNeedsALoginAndACsrfToken() throws Exception {
+        mockMvc.perform(post("/account/search").with(csrf()).param("hideFromSearch", "true"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/account/search").with(user("bob"))).andExpect(status().isForbidden());
+
+        assertThat(isSearchable("bob")).isTrue();
     }
 }

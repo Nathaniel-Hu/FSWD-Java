@@ -7,10 +7,12 @@ import java.util.stream.Stream;
 /**
  * The part of a user's profile that other people may see. Fields that are empty or marked
  * "Make private" are null, or an empty list for the tags. Pages that show profiles should use this
- * instead of UserAccount, so private fields never reach them.
+ * instead of UserAccount, so private fields never reach them. {@code searchable} is whether other people
+ * may find the user by searching for their username.
  */
 public record PublicProfile(String username, String firstName, String lastName, String email,
-        String location, String linkedinUrl, String githubUrl, List<String> tags) {
+        String location, String linkedinUrl, String githubUrl, List<String> tags,
+        boolean searchable) {
 
     static PublicProfile of(UserAccount account) {
         return new PublicProfile(account.getUsername(),
@@ -21,7 +23,8 @@ public record PublicProfile(String username, String firstName, String lastName, 
                 account.isLinkedinPrivate() ? null : account.getLinkedinUrl(),
                 account.isGithubPrivate() ? null : account.getGithubUrl(),
                 // A copy, read now: the account's own list is only readable inside a transaction
-                account.isTagsPrivate() ? List.of() : List.copyOf(account.getTags()));
+                account.isTagsPrivate() ? List.of() : List.copyOf(account.getTags()),
+                account.isSearchable());
     }
 
     /** First and last name, or just the one that can be shown. Null if neither can. */
