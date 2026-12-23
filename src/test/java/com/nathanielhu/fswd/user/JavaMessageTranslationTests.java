@@ -280,6 +280,44 @@ class JavaMessageTranslationTests {
         assertThat(sentEmail().getSubject()).isEqualTo("Set a new password");
     }
 
+    // The other places that send the same emails: each one is in the language of the page it's sent from
+
+    @Test
+    void theConfirmationEmailSentAgainIsInChinese() throws Exception {
+        var carol = new UserAccount("carol", "{noop}unused", Role.USER);
+        carol.setPendingEmail("carol@example.com");
+        repository.saveAndFlush(carol);
+
+        mockMvc.perform(post("/check-email").cookie(CHINESE).with(csrf())
+                .sessionAttr(ConfirmEmailController.UNCONFIRMED_USERNAME, "carol"));
+
+        SimpleMailMessage email = sentEmail();
+        assertThat(email.getTo()).containsExactly("carol@example.com");
+        assertThat(email.getSubject()).isEqualTo("請確認您的電子郵件地址");
+        assertThat(email.getText()).startsWith("carol 您好，");
+    }
+
+    @Test
+    void thePasswordEmailFromMyAccountIsInChinese() throws Exception {
+        mockMvc.perform(post("/account/password-link").cookie(CHINESE).with(user("alice")).with(csrf()));
+
+        SimpleMailMessage email = sentEmail();
+        assertThat(email.getTo()).containsExactly("alice@example.com");
+        assertThat(email.getSubject()).isEqualTo("設定新密碼");
+        assertThat(email.getText()).startsWith("alice 您好，");
+    }
+
+    @Test
+    void theConfirmationEmailForAChangedAddressIsInChinese() throws Exception {
+        mockMvc.perform(post("/account/email").cookie(CHINESE).with(user("alice")).with(csrf())
+                .param("email", "alice.new@example.com").param("currentPassword", "unused"));
+
+        SimpleMailMessage email = sentEmail();
+        assertThat(email.getTo()).containsExactly("alice.new@example.com");
+        assertThat(email.getSubject()).isEqualTo("請確認您的電子郵件地址");
+        assertThat(email.getText()).startsWith("alice 您好，");
+    }
+
     @Test
     void backgroundTasksKeepTheLanguageOfWhoStartedThem() throws Exception {
         LocaleContextHolder.setLocale(ZH);
