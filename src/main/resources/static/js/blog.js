@@ -8,7 +8,9 @@
     const cancelButton = document.getElementById("blog-form-cancel");
     const status = document.getElementById("blog-status");
     const emptyMessage = document.getElementById("blog-empty");
-    const LOGIN_EXPIRED = "Your login has expired. Please log in again (copy any unsaved text first).";
+    // The words to show, in the page's language (data attributes on this file's <script> tag in blog.html)
+    const text = document.currentScript.dataset;
+    const fill = (message, value) => message.replace("{0}", () => value);
 
     // The id of the post being edited, or null when the form is writing a new one
     let editingId = null;
@@ -52,7 +54,7 @@
             if (!input.checkValidity()) {
                 errors[name] = input.validationMessage;
             } else if (input.value.trim() === "") {
-                errors[name] = "Must not be blank.";
+                errors[name] = text.blank;
             }
         });
         return errors;
@@ -65,8 +67,8 @@
         originalText = formText();
         showFieldErrors({});
         formStatus.textContent = "";
-        formHeading.textContent = "Edit “" + post.title + "”";
-        submitButton.textContent = "Save changes";
+        formHeading.textContent = fill(text.editHeading, post.title);
+        submitButton.textContent = text.saveChanges;
         cancelButton.hidden = false;
         formHeading.scrollIntoView({ behavior: "smooth", block: "start" });
         form.elements.title.focus({ preventScroll: true });
@@ -78,8 +80,8 @@
         originalText = formText();
         showFieldErrors({});
         formStatus.textContent = "";
-        formHeading.textContent = "Write a post";
-        submitButton.textContent = "Publish post";
+        formHeading.textContent = text.newHeading;
+        submitButton.textContent = text.publish;
         cancelButton.hidden = true;
     }
 
@@ -93,7 +95,7 @@
         const errors = browserErrors();
         showFieldErrors(errors);
         if (Object.keys(errors).length > 0) {
-            formStatus.textContent = "Please fix the highlighted fields.";
+            formStatus.textContent = text.fixFields;
             return;
         }
 
@@ -116,21 +118,21 @@
             } else if (response.status === 400) {
                 const problem = await response.json();
                 showFieldErrors(problem.errors || {});
-                formStatus.textContent = "Please fix the highlighted fields.";
+                formStatus.textContent = text.fixFields;
             } else if (response.status === 404) {
                 // Keep the text in the form, so it can still be published as a new post
                 editingId = null;
-                formHeading.textContent = "Write a post";
-                submitButton.textContent = "Publish post";
+                formHeading.textContent = text.newHeading;
+                submitButton.textContent = text.publish;
                 cancelButton.hidden = true;
-                formStatus.textContent = "That post was deleted. You can publish this text as a new post instead.";
+                formStatus.textContent = text.postGone;
             } else if (response.status === 401 || response.status === 403) {
-                formStatus.textContent = LOGIN_EXPIRED;
+                formStatus.textContent = text.loginExpired;
             } else {
                 throw new Error("HTTP " + response.status);
             }
         } catch (e) {
-            formStatus.textContent = "Couldn't save the post. Please try again.";
+            formStatus.textContent = text.saveFailed;
         } finally {
             submitButton.disabled = false;
         }
@@ -154,13 +156,13 @@
 
     // Loads the post's current text into the form
     async function edit(article) {
-        if (formText() !== originalText && !window.confirm("Discard the unsaved text in the form and edit this post?")) {
+        if (formText() !== originalText && !window.confirm(text.discardConfirm)) {
             return;
         }
         const response = await fetch(apiUrl(article.dataset.id), { headers: { Accept: "application/json" } });
         if (response.status === 404) {
             removeFromPage(article);
-            status.textContent = "That post no longer exists.";
+            status.textContent = text.postMissing;
         } else if (response.ok) {
             startEditing(await response.json());
         } else {
@@ -170,16 +172,16 @@
 
     async function remove(article) {
         const title = article.querySelector(".blog-post-title").textContent;
-        if (!window.confirm("Delete “" + title + "” and its comments? This can't be undone.")) {
+        if (!window.confirm(fill(text.deleteConfirm, title))) {
             return;
         }
         const response = await fetch(apiUrl(article.dataset.id), { method: "DELETE", headers: headers() });
         // 404 means it was already gone, which is the result we wanted anyway
         if (response.status === 204 || response.status === 404) {
             removeFromPage(article);
-            status.textContent = "Deleted “" + title + "”.";
+            status.textContent = fill(text.deleted, title);
         } else if (response.status === 401 || response.status === 403) {
-            window.alert(LOGIN_EXPIRED);
+            window.alert(text.loginExpired);
         } else {
             throw new Error("HTTP " + response.status);
         }
@@ -194,7 +196,7 @@
                 await (action === "edit" ? edit : remove)(button.closest(".blog-post"));
             } catch (e) {
                 // An alert, because the post may be far down the page from the status line
-                window.alert("Couldn't " + action + " the post. Please try again.");
+                window.alert(action === "edit" ? text.editFailed : text.deleteFailed);
             } finally {
                 button.disabled = false;
             }

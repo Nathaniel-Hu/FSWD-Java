@@ -1,25 +1,27 @@
 <!DOCTYPE html>
 <!-- Opened from the emailed link, which has a secret token in its address (see ConfirmEmailController). -->
 <html lang="en" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
-    <head th:replace="~{fragments/layout :: head('Confirm your email')}"></head>
+    <head th:replace="~{fragments/layout :: head(#{confirmEmail.title})}"></head>
     <body>
         <header th:replace="~{fragments/layout :: header('confirm-email')}"></header>
 
         <main>
-            <h1>Confirm your email</h1>
+            <h1 th:text="#{confirmEmail.title}">Confirm your email</h1>
 
-            <p class="form-error" role="alert" th:if="${token == null}">
-                This link doesn't work any more. If you've already confirmed your email address, you can just
-                <a th:href="@{/login(from='/blog')}">log in</a>. If not, logging in lets you send a new link.
-            </p>
+            <!-- The parts of a sentence are on one line with nothing between them; the spaces are in the messages -->
+            <p class="form-error" role="alert" th:if="${token == null}"><span
+               th:text="#{confirmEmail.expired.before}">This link doesn't work any more. If you've already confirmed your
+               email address, you can just </span><a th:href="@{/login(from='/blog')}"
+               th:text="#{confirmEmail.expired.link}">log in</a><span th:text="#{confirmEmail.expired.after}">. If not,
+               logging in lets you send a new link.</span></p>
 
             <form method="post" th:action="@{/confirm-email}" th:if="${token != null}">
-                <p>
-                    Is <strong th:text="${email}">you@example.com</strong> the email address for your account
-                    <strong th:text="${accountName}">username</strong>?
-                </p>
+                <p><span th:text="#{confirmEmail.question.before}">Is </span><strong
+                   th:text="${email}">you@example.com</strong><span th:text="#{confirmEmail.question.middle}"> the email
+                   address for your account </span><strong th:text="${accountName}">username</strong><span
+                   th:text="#{confirmEmail.question.after}">?</span></p>
                 <input type="hidden" name="token" th:value="${token}">
-                <button class="button" type="submit">Yes, confirm</button>
+                <button class="button" type="submit" th:text="#{confirmEmail.confirm}">Yes, confirm</button>
             </form>
         </main>
 

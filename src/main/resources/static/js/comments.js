@@ -1,10 +1,10 @@
 // Blog page, logged-in users only: adds and deletes comments through the REST API (CommentApiController).
 // The page is updated in place (no reload), so text typed in other forms isn't lost.
 (function () {
-    // Set on this file's <script> tag in blog.html
-    const { csrfHeader, csrfToken } = document.currentScript.dataset;
+    // Set on this file's <script> tag in blog.html, along with the words to show in the page's language
+    const text = document.currentScript.dataset;
+    const { csrfHeader, csrfToken } = text;
     const template = document.getElementById("comment-template");
-    const LOGIN_EXPIRED = "Your login has expired. Please log in again (copy any unsaved text first).";
 
     function headers(extra) {
         return Object.assign({ [csrfHeader]: csrfToken }, extra);
@@ -36,14 +36,15 @@
         if (response.status === 201) {
             addToPage(section, await response.json());
             form.reset();
-            return "Comment added.";
+            return text.added;
         } else if (response.status === 400) {
             const problem = await response.json();
-            return "Your comment " + ((problem.errors && problem.errors.text) || "isn't valid") + ".";
+            const reason = (problem.errors && problem.errors.text) || text.invalidDefault;
+            return text.invalid.replace("{0}", () => reason);
         } else if (response.status === 404) {
-            return "This post has been deleted.";
+            return text.postDeleted;
         } else if (response.status === 401 || response.status === 403) {
-            return LOGIN_EXPIRED;
+            return text.loginExpired;
         }
         throw new Error("HTTP " + response.status);
     }
@@ -54,9 +55,9 @@
         // 404 means it was already gone, which is the result we wanted anyway
         if (response.status === 204 || response.status === 404) {
             item.remove();
-            return "Comment deleted.";
+            return text.deleted;
         } else if (response.status === 401 || response.status === 403) {
-            return LOGIN_EXPIRED;
+            return text.loginExpired;
         }
         throw new Error("HTTP " + response.status);
     }
@@ -81,18 +82,18 @@
         form.addEventListener("submit", function (event) {
             event.preventDefault(); // Send with fetch instead of a normal form submit
             if (form.elements.text.value.trim() === "") {
-                status.textContent = "Please write something first.";
+                status.textContent = text.empty;
                 return;
             }
-            run(form.querySelector("button"), () => add(section, form), "Couldn't add the comment. Please try again.");
+            run(form.querySelector("button"), () => add(section, form), text.addFailed);
         });
 
         // One listener on the section, so it also covers comments added later
         section.addEventListener("click", function (event) {
             const button = event.target.closest(".comment-delete");
-            if (button && window.confirm("Delete this comment? This can't be undone.")) {
+            if (button && window.confirm(text.deleteConfirm)) {
                 run(button, () => remove(section, button.closest(".comment")),
-                    "Couldn't delete the comment. Please try again.");
+                    text.deleteFailed);
             }
         });
     });

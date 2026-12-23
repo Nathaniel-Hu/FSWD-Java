@@ -7,6 +7,10 @@
 //       "Delete" removes the shown one:                     DELETE /api/scriptures/{id}
 // The first scripture is rendered by the server, so the page still shows one without JavaScript.
 (function () {
+    // The words to show, in the page's language (data attributes on this file's <script> tag in scripture.html)
+    const text = document.currentScript.dataset;
+    const fill = (message, value) => message.replace("{0}", () => value);
+
     const figure = document.getElementById("scripture");
     const emptyMessage = document.getElementById("scripture-empty");
     const nextButton = document.getElementById("scripture-next");
@@ -79,7 +83,7 @@
             // Ask for a different scripture than the one currently shown
             await showRandom(shownId());
         } catch (e) {
-            status.textContent = "Couldn't load another scripture. Please try again.";
+            status.textContent = text.loadFailed;
         } finally {
             nextButton.disabled = false;
         }
@@ -95,7 +99,6 @@
     const formStatus = document.getElementById("scripture-form-status");
     const submitButton = document.getElementById("scripture-form-submit");
     const cancelButton = document.getElementById("scripture-form-cancel");
-    const LOGIN_EXPIRED = "Your login has expired. Please reload the page and log in again.";
 
     // The id of the scripture being edited, or null when the form is adding a new one
     let editingId = null;
@@ -161,7 +164,7 @@
         });
         const data = readForm();
         if (data.verseEnd !== null && data.verseStart !== null && data.verseEnd < data.verseStart) {
-            errors.verseEnd = "Must not be less than the first verse.";
+            errors.verseEnd = text.verseOrder;
         }
         return errors;
     }
@@ -172,8 +175,8 @@
         fillForm(scripture);
         showFieldErrors({});
         formStatus.textContent = "";
-        formHeading.textContent = "Edit " + scripture.reference;
-        submitButton.textContent = "Save changes";
+        formHeading.textContent = fill(text.editHeading, scripture.reference);
+        submitButton.textContent = text.saveChanges;
         cancelButton.hidden = false;
         formHeading.scrollIntoView({ behavior: "smooth", block: "start" });
         form.elements.book.focus({ preventScroll: true });
@@ -183,8 +186,8 @@
         editingId = null;
         form.reset();
         showFieldErrors({});
-        formHeading.textContent = "Add a scripture";
-        submitButton.textContent = "Add scripture";
+        formHeading.textContent = text.newHeading;
+        submitButton.textContent = text.add;
         cancelButton.hidden = true;
     }
 
@@ -201,7 +204,7 @@
         try {
             const response = await fetch(apiUrl(id), { headers: { Accept: "application/json" } });
             if (response.status === 404) {
-                status.textContent = "That scripture no longer exists.";
+                status.textContent = text.missing;
                 await showRandom(null);
             } else if (response.ok) {
                 startEditing(await response.json());
@@ -209,7 +212,7 @@
                 throw new Error("HTTP " + response.status);
             }
         } catch (e) {
-            status.textContent = "Couldn't load the scripture for editing. Please try again.";
+            status.textContent = text.editFailed;
         } finally {
             editButton.disabled = false;
         }
@@ -219,7 +222,7 @@
     deleteButton.addEventListener("click", async function () {
         const id = shownId();
         const reference = shownReference();
-        if (!window.confirm("Delete " + reference + "? This can't be undone.")) {
+        if (!window.confirm(fill(text.deleteConfirm, reference))) {
             return;
         }
         status.textContent = "";
@@ -232,14 +235,14 @@
                     stopEditing();
                 }
                 await showRandom(null);
-                status.textContent = "Deleted " + reference + ".";
+                status.textContent = fill(text.deleted, reference);
             } else if (response.status === 401 || response.status === 403) {
-                status.textContent = LOGIN_EXPIRED;
+                status.textContent = text.loginExpired;
             } else {
                 throw new Error("HTTP " + response.status);
             }
         } catch (e) {
-            status.textContent = "Couldn't delete the scripture. Please try again.";
+            status.textContent = text.deleteFailed;
         } finally {
             deleteButton.disabled = false;
         }
@@ -253,7 +256,7 @@
         const errors = browserErrors();
         showFieldErrors(errors);
         if (Object.keys(errors).length > 0) {
-            formStatus.textContent = "Please fix the highlighted fields.";
+            formStatus.textContent = text.fixFields;
             return;
         }
 
@@ -271,21 +274,21 @@
                 const saved = await response.json();
                 stopEditing();
                 show(saved);
-                formStatus.textContent = (editing ? "Saved changes to " : "Added ") + saved.reference + ".";
+                formStatus.textContent = fill(editing ? text.saved : text.added, saved.reference);
             } else if (response.status === 400) {
                 const problem = await response.json();
                 showFieldErrors(problem.errors || {});
-                formStatus.textContent = "Please fix the highlighted fields.";
+                formStatus.textContent = text.fixFields;
             } else if (editing && response.status === 404) {
                 stopEditing();
-                formStatus.textContent = "That scripture was deleted, so the changes couldn't be saved.";
+                formStatus.textContent = text.goneWhileEditing;
             } else if (response.status === 401 || response.status === 403) {
-                formStatus.textContent = LOGIN_EXPIRED;
+                formStatus.textContent = text.loginExpired;
             } else {
                 throw new Error("HTTP " + response.status);
             }
         } catch (e) {
-            formStatus.textContent = "Couldn't save the scripture. Please try again.";
+            formStatus.textContent = text.saveFailed;
         } finally {
             submitButton.disabled = false;
         }

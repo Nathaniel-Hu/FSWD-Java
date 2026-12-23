@@ -36,17 +36,19 @@
                        th:text="${scripture?.note}" th:hidden="${scripture?.note == null}">A personal note.</p>
                 </figure>
 
-                <p id="scripture-empty" class="scripture-empty" th:hidden="${scripture != null}">
-                    No scriptures have been added yet.
-                </p>
+                <p id="scripture-empty" class="scripture-empty" th:hidden="${scripture != null}"
+                   th:text="#{scripture.empty}">No scriptures have been added yet.</p>
             </div>
 
             <div class="scripture-controls">
-                <button id="scripture-next" class="button" type="button" th:hidden="${scripture == null}">Show another</button>
+                <button id="scripture-next" class="button" type="button" th:hidden="${scripture == null}"
+                        th:text="#{scripture.next}">Show another</button>
                 <!-- Admin only: act on the scripture currently shown -->
                 <th:block th:if="${isAdmin}">
-                    <button id="scripture-edit" class="button" type="button" th:hidden="${scripture == null}">Edit</button>
-                    <button id="scripture-delete" class="button button-danger" type="button" th:hidden="${scripture == null}">Delete</button>
+                    <button id="scripture-edit" class="button" type="button" th:hidden="${scripture == null}"
+                            th:text="#{scripture.edit}">Edit</button>
+                    <button id="scripture-delete" class="button button-danger" type="button" th:hidden="${scripture == null}"
+                            th:text="#{scripture.delete}">Delete</button>
                 </th:block>
             </div>
             <p id="scripture-status" class="form-status" role="status"></p>
@@ -57,28 +59,30 @@
                 The CSRF token proves the request comes from this page, not another site.
             -->
             <section class="scripture-admin" th:if="${isAdmin}">
-                <h2 id="scripture-form-heading">Add a scripture</h2>
+                <h2 id="scripture-form-heading" th:text="#{scripture.form.new}">Add a scripture</h2>
                 <form id="scripture-form" class="scripture-form" novalidate
                       th:data-api="@{/api/scriptures}"
                       th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}">
                     <div class="form-row">
                         <label class="field field-wide">
-                            Book
-                            <input name="book" type="text" required maxlength="50" placeholder="John">
+                            <span th:text="#{scripture.form.book}">Book</span>
+                            <input name="book" type="text" required maxlength="50" placeholder="John"
+                                   th:placeholder="#{scripture.form.book.placeholder}">
                             <span class="field-error" data-error-for="book"></span>
                         </label>
                         <label class="field">
-                            Chapter
+                            <span th:text="#{scripture.form.chapter}">Chapter</span>
                             <input name="chapter" type="number" required min="1" placeholder="3">
                             <span class="field-error" data-error-for="chapter"></span>
                         </label>
                         <label class="field">
-                            Verse
+                            <span th:text="#{scripture.form.verse}">Verse</span>
                             <input name="verseStart" type="number" required min="1" placeholder="16">
                             <span class="field-error" data-error-for="verseStart"></span>
                         </label>
                         <label class="field">
-                            To verse <span class="optional">(optional)</span>
+                            <span th:text="#{scripture.form.verseEnd}">To verse</span>
+                            <span class="optional" th:text="#{scripture.form.optional}">(optional)</span>
                             <input name="verseEnd" type="number" min="1" placeholder="17">
                             <!-- "verseRangeValid" is the server's check that verseEnd isn't before verseStart -->
                             <span class="field-error" data-error-for="verseEnd verseRangeValid"></span>
@@ -86,26 +90,30 @@
                     </div>
 
                     <label class="field">
-                        Text
+                        <span th:text="#{scripture.form.text}">Text</span>
                         <textarea name="text" rows="4" required maxlength="2000"></textarea>
                         <span class="field-error" data-error-for="text"></span>
                     </label>
 
                     <label class="field">
-                        Translation <span class="optional">(optional)</span>
-                        <input name="translation" type="text" maxlength="20" placeholder="KJV">
+                        <span th:text="#{scripture.form.translation}">Translation</span>
+                        <span class="optional" th:text="#{scripture.form.optional}">(optional)</span>
+                        <input name="translation" type="text" maxlength="20" placeholder="KJV"
+                               th:placeholder="#{scripture.form.translation.placeholder}">
                         <span class="field-error" data-error-for="translation"></span>
                     </label>
 
                     <label class="field">
-                        Note <span class="optional">(optional, shown under the scripture)</span>
+                        <span th:text="#{scripture.form.note}">Note</span>
+                        <span class="optional" th:text="#{scripture.form.note.optional}">(optional, shown under the scripture)</span>
                         <textarea name="note" rows="2" maxlength="1000"></textarea>
                         <span class="field-error" data-error-for="note"></span>
                     </label>
 
                     <div class="form-actions">
-                        <button id="scripture-form-submit" class="button" type="submit">Add scripture</button>
-                        <button id="scripture-form-cancel" class="button" type="button" hidden>Cancel editing</button>
+                        <button id="scripture-form-submit" class="button" type="submit" th:text="#{scripture.form.submit}">Add scripture</button>
+                        <button id="scripture-form-cancel" class="button" type="button" hidden
+                                th:text="#{scripture.form.cancel}">Cancel editing</button>
                         <p id="scripture-form-status" class="form-status" role="status"></p>
                     </div>
                 </form>
@@ -114,6 +122,20 @@
 
         <footer th:replace="~{fragments/layout :: footer}"></footer>
 
-        <script th:src="@{/js/scripture.js}" src="../static/js/scripture.js"></script>
+        <!--
+            The script's words, in the page's language. A message with '{0}' gets it back as is, for the script to fill
+            in with a reference; BlogScriptureTranslationTests checks that every word the script reads is here.
+        -->
+        <script th:src="@{/js/scripture.js}" src="../static/js/scripture.js"
+                th:data-load-failed="#{scripture.js.loadFailed}" th:data-login-expired="#{scripture.js.loginExpired}"
+                th:data-fix-fields="#{scripture.js.fixFields}" th:data-verse-order="#{scripture.js.verseOrder}"
+                th:data-new-heading="#{scripture.form.new}" th:data-add="#{scripture.form.submit}"
+                th:data-edit-heading="#{scripture.js.editHeading('{0}')}" th:data-save-changes="#{scripture.js.saveChanges}"
+                th:data-missing="#{scripture.js.missing}" th:data-edit-failed="#{scripture.js.editFailed}"
+                th:data-delete-confirm="#{scripture.js.deleteConfirm('{0}')}"
+                th:data-deleted="#{scripture.js.deleted('{0}')}" th:data-delete-failed="#{scripture.js.deleteFailed}"
+                th:data-added="#{scripture.js.added('{0}')}" th:data-saved="#{scripture.js.saved('{0}')}"
+                th:data-gone-while-editing="#{scripture.js.goneWhileEditing}"
+                th:data-save-failed="#{scripture.js.saveFailed}"></script>
     </body>
 </html>
