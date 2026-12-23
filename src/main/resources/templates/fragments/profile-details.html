@@ -1,21 +1,26 @@
 <!DOCTYPE html>
-<!-- The fields of one PublicProfile, and the form for the Block button of its card, for the Discover page. Empty and private fields are null, and left out. -->
+<!--
+    The fields of one PublicProfile, and the form for the Block button of its card, for the Discover page. Empty and
+    private fields are null, and left out. The name and location are in the viewer's language (#locale) when the
+    person gave them in it.
+-->
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
     <body>
-        <dl class="details-list" th:fragment="details(person)">
+        <dl class="details-list" th:fragment="details(person)"
+            th:with="name=${person.nameIn(#locale)}, location=${person.locationIn(#locale)}">
             <dt th:text="#{profile.username}">Username</dt>
             <dd th:text="${person.username}">username</dd>
-            <th:block th:if="${person.name() != null}">
+            <th:block th:if="${name != null}">
                 <dt th:text="#{profile.name}">Name</dt>
-                <dd th:text="${person.name()}">First Last</dd>
+                <dd th:text="${name}">First Last</dd>
             </th:block>
             <th:block th:if="${person.email != null}">
                 <dt th:text="#{profile.email}">Email</dt>
                 <dd><a th:href="|mailto:${#uris.escapePathSegment(person.email)}|" th:text="${person.email}">you@example.com</a></dd>
             </th:block>
-            <th:block th:if="${person.location != null}">
+            <th:block th:if="${location != null}">
                 <dt th:text="#{profile.location}">Location</dt>
-                <dd th:text="${person.location}">City, Country</dd>
+                <dd th:text="${location}">City, Country</dd>
             </th:block>
             <th:block th:if="${person.linkedinUrl != null}">
                 <dt th:text="#{profile.linkedin}">LinkedIn</dt>

@@ -246,7 +246,8 @@ class FollowTests {
     void privateDetailsAreLeftOutOfFollowersAndFollowingToo() throws Exception {
         var bob = repository.findByUsername("bob").orElseThrow();
         bob.setTagsPrivate(true);
-        bob.setProfile(new ProfileForm("Bobby", "Builder", null, null, null, false, true, false, false, false, true));
+        bob.setProfile(new ProfileForm("Bobby", "Builder", null, null, null, null, null, null,
+                false, true, false, false, false, true));
         repository.saveAndFlush(bob);
         follow("alice", "bob");
         follow("bob", "alice"); // So bob is both followed and a follower

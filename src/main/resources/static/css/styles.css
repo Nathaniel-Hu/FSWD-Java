@@ -466,6 +466,20 @@ main {
     min-width: 0;
 }
 
+/* A field with the same field in Traditional Chinese under it, both next to one "Make private" checkbox */
+.profile-field .field-pair {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+/* Only as tall as their content: the name fields are also in a .form-row, whose fields grow */
+.profile-field .field-pair .field {
+    flex: none;
+}
+
 /* First and last name share a line, wrapping on narrow screens */
 .form-row .profile-field {
     flex: 1 1 18rem;

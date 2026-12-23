@@ -91,6 +91,17 @@ public class UserAccount {
     @Column(length = LOCATION_MAX)
     private String location;
 
+    // The name and location in Traditional Chinese, shown instead of the ones above to people viewing the site in
+    // Traditional Chinese (see PublicProfile). Each is private when the field above is.
+    @Column(length = NAME_MAX)
+    private String firstNameZh;
+
+    @Column(length = NAME_MAX)
+    private String lastNameZh;
+
+    @Column(length = LOCATION_MAX)
+    private String locationZh;
+
     @Column(length = LINK_MAX)
     private String linkedinUrl;
 
@@ -227,6 +238,9 @@ public class UserAccount {
         firstName = profile.firstName();
         lastName = profile.lastName();
         location = profile.location();
+        firstNameZh = profile.firstNameZh();
+        lastNameZh = profile.lastNameZh();
+        locationZh = profile.locationZh();
         linkedinUrl = profile.linkedinUrl();
         githubUrl = profile.githubUrl();
         firstNamePrivate = profile.firstNamePrivate();
@@ -325,6 +339,18 @@ public class UserAccount {
 
     public String getLocation() {
         return location;
+    }
+
+    public String getFirstNameZh() {
+        return firstNameZh;
+    }
+
+    public String getLastNameZh() {
+        return lastNameZh;
+    }
+
+    public String getLocationZh() {
+        return locationZh;
     }
 
     public String getLinkedinUrl() {

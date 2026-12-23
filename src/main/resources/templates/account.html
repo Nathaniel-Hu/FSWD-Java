@@ -33,16 +33,27 @@
             <section class="account-section">
                 <h2 th:text="#{account.profile}">Profile</h2>
                 <p th:text="#{account.profile.intro}">Everything here is optional. Tick "Make private" for anything you don't want shown to other people.</p>
+                <p th:text="#{account.profile.zhIntro}">You can also give your name and location in Traditional Chinese.
+                    People viewing the site in Traditional Chinese see those instead, and "Make private" covers both.</p>
                 <p role="status" th:if="${param.profileSaved}" th:text="#{account.profile.saved}">Your profile is saved.</p>
                 <form class="profile-form" method="post" th:action="@{/account/profile}" th:object="${profileForm}">
                     <div class="form-row">
                         <div class="profile-field">
-                            <label class="field">
-                                <span th:text="#{profile.firstName}">First name</span>
-                                <input name="firstName" type="text" maxlength="50" autocomplete="given-name"
-                                       th:value="*{firstName}" th:attr="aria-invalid=${#fields.hasErrors('firstName') ? 'true' : null}">
-                                <span class="field-error" th:each="error : ${#fields.errors('firstName')}" th:text="${error}"></span>
-                            </label>
+                            <!-- The same field in Traditional Chinese sits under it, sharing its privacy checkbox -->
+                            <div class="field-pair">
+                                <label class="field">
+                                    <span th:text="#{profile.firstName}">First name</span>
+                                    <input name="firstName" type="text" maxlength="50" autocomplete="given-name"
+                                           th:value="*{firstName}" th:attr="aria-invalid=${#fields.hasErrors('firstName') ? 'true' : null}">
+                                    <span class="field-error" th:each="error : ${#fields.errors('firstName')}" th:text="${error}"></span>
+                                </label>
+                                <label class="field">
+                                    <span th:text="#{profile.firstNameZh}">First name in Traditional Chinese</span>
+                                    <input name="firstNameZh" type="text" maxlength="50" lang="zh-TW" autocomplete="off"
+                                           th:value="*{firstNameZh}" th:attr="aria-invalid=${#fields.hasErrors('firstNameZh') ? 'true' : null}">
+                                    <span class="field-error" th:each="error : ${#fields.errors('firstNameZh')}" th:text="${error}"></span>
+                                </label>
+                            </div>
                             <label class="private-toggle">
                                 <input name="firstNamePrivate" type="checkbox" value="true" th:checked="*{firstNamePrivate}" aria-label="Make private: First name"
                                    th:aria-label="#{account.makePrivateFor(#{profile.firstName})}">
@@ -50,12 +61,21 @@
                             </label>
                         </div>
                         <div class="profile-field">
-                            <label class="field">
-                                <span th:text="#{profile.lastName}">Last name</span>
-                                <input name="lastName" type="text" maxlength="50" autocomplete="family-name"
-                                       th:value="*{lastName}" th:attr="aria-invalid=${#fields.hasErrors('lastName') ? 'true' : null}">
-                                <span class="field-error" th:each="error : ${#fields.errors('lastName')}" th:text="${error}"></span>
-                            </label>
+                            <!-- The same field in Traditional Chinese sits under it, sharing its privacy checkbox -->
+                            <div class="field-pair">
+                                <label class="field">
+                                    <span th:text="#{profile.lastName}">Last name</span>
+                                    <input name="lastName" type="text" maxlength="50" autocomplete="family-name"
+                                           th:value="*{lastName}" th:attr="aria-invalid=${#fields.hasErrors('lastName') ? 'true' : null}">
+                                    <span class="field-error" th:each="error : ${#fields.errors('lastName')}" th:text="${error}"></span>
+                                </label>
+                                <label class="field">
+                                    <span th:text="#{profile.lastNameZh}">Last name in Traditional Chinese</span>
+                                    <input name="lastNameZh" type="text" maxlength="50" lang="zh-TW" autocomplete="off"
+                                           th:value="*{lastNameZh}" th:attr="aria-invalid=${#fields.hasErrors('lastNameZh') ? 'true' : null}">
+                                    <span class="field-error" th:each="error : ${#fields.errors('lastNameZh')}" th:text="${error}"></span>
+                                </label>
+                            </div>
                             <label class="private-toggle">
                                 <input name="lastNamePrivate" type="checkbox" value="true" th:checked="*{lastNamePrivate}" aria-label="Make private: Last name"
                                    th:aria-label="#{account.makePrivateFor(#{profile.lastName})}">
@@ -79,12 +99,21 @@
                     <!-- No email to show a checkbox for, so keep the setting as it is -->
                     <input type="hidden" name="emailPrivate" th:value="*{emailPrivate}" th:if="${email == null and isAdmin}">
                     <div class="profile-field">
-                        <label class="field">
-                            <span th:text="#{profile.location}">Location</span>
-                            <input name="location" type="text" maxlength="100" placeholder="City, Country" th:placeholder="#{account.location.placeholder}"
-                                   th:value="*{location}" th:attr="aria-invalid=${#fields.hasErrors('location') ? 'true' : null}">
-                            <span class="field-error" th:each="error : ${#fields.errors('location')}" th:text="${error}"></span>
-                        </label>
+                        <!-- The same field in Traditional Chinese sits under it, sharing its privacy checkbox -->
+                        <div class="field-pair">
+                            <label class="field">
+                                <span th:text="#{profile.location}">Location</span>
+                                <input name="location" type="text" maxlength="100" placeholder="City, Country" th:placeholder="#{account.location.placeholder}"
+                                       th:value="*{location}" th:attr="aria-invalid=${#fields.hasErrors('location') ? 'true' : null}">
+                                <span class="field-error" th:each="error : ${#fields.errors('location')}" th:text="${error}"></span>
+                            </label>
+                            <label class="field">
+                                <span th:text="#{profile.locationZh}">Location in Traditional Chinese</span>
+                                <input name="locationZh" type="text" maxlength="100" lang="zh-TW" autocomplete="off"
+                                       th:value="*{locationZh}" th:attr="aria-invalid=${#fields.hasErrors('locationZh') ? 'true' : null}">
+                                <span class="field-error" th:each="error : ${#fields.errors('locationZh')}" th:text="${error}"></span>
+                            </label>
+                        </div>
                         <label class="private-toggle">
                             <input name="locationPrivate" type="checkbox" value="true" th:checked="*{locationPrivate}" aria-label="Make private: Location"
                                    th:aria-label="#{account.makePrivateFor(#{profile.location})}">
