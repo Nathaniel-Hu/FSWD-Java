@@ -39,8 +39,9 @@
             return text.added;
         } else if (response.status === 400) {
             const problem = await response.json();
-            const reason = (problem.errors && problem.errors.text) || text.invalidDefault;
-            return text.invalid.replace("{0}", () => reason);
+            // The server's message is in the page's language too (see ApiErrors)
+            const reason = problem.errors && problem.errors.text;
+            return reason ? text.invalid.replace("{0}", () => reason) : text.invalidDefault;
         } else if (response.status === 404) {
             return text.postDeleted;
         } else if (response.status === 401 || response.status === 403) {

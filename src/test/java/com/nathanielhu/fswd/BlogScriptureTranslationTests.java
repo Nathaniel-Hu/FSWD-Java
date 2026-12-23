@@ -129,7 +129,7 @@ class BlogScriptureTranslationTests {
                 .andExpect(content().string(containsString("aria-label=\"刪除 alice 的留言\"")))
                 .andExpect(content().string(containsString("aria-label=\"刪除您的留言\"")))
                 .andExpect(content().string(containsString("data-empty=\"請先輸入內容。\"")))
-                .andExpect(content().string(containsString("data-invalid=\"您的留言{0}。\"")))
+                .andExpect(content().string(containsString("data-invalid=\"您的留言：{0}\"")))
                 .andExpect(content().string(not(containsString(">Add comment<"))));
     }
 
