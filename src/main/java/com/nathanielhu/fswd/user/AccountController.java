@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import com.nathanielhu.fswd.content.PagesProperties;
+import com.nathanielhu.fswd.i18n.SupportedLocales;
 import com.nathanielhu.fswd.limits.AttemptLimits;
 import com.nathanielhu.fswd.user.UserAccountService.EmailChangeResult;
 import com.nathanielhu.fswd.user.UserAccountService.TagResult;
@@ -205,7 +206,7 @@ public class AccountController {
         model.addAttribute("tagsPrivate", account.isTagsPrivate());
         model.addAttribute("tagsMax", UserAccount.TAGS_MAX);
         model.addAttribute("tagMax", UserAccount.TAG_MAX);
-        model.addAttribute("page", pages.account());
+        model.addAttribute("page", pages.account().in(SupportedLocales.current()));
         model.addAttribute("email", account.getEmail());
         model.addAttribute("pendingEmail", account.getPendingEmail());
         model.addAttribute("isAdmin", account.getRole() == Role.ADMIN);

@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * The Discover and My Account pages in Traditional Chinese. English is what the other tests of these pages
  * check, so it's only checked here where a text could have changed by being translated. The heading and intro
- * of each page come from discover.yml and account.yml, which aren't translated yet.
+ * of each page come from discover.yml and account.yml (see ContentTranslationTests).
  */
 @SpringBootTest
 @AutoConfigureMockMvc

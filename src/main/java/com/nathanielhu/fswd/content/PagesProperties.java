@@ -5,7 +5,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * Content for the site's simple pages, bound from the {@code pages.*} properties.
  * Each page's values live in its own file (projects.yml, blog.yml, resume.yml, scripture.yml,
- * discover.yml, account.yml).
+ * discover.yml, account.yml), in English and Traditional Chinese: pages show {@code pages.blog().in(locale)}.
  */
 @ConfigurationProperties(prefix = "pages")
 public record PagesProperties(PageContent projects, PageContent blog, PageContent resume, PageContent scripture,
@@ -22,6 +22,6 @@ public record PagesProperties(PageContent projects, PageContent blog, PageConten
 
     // If a page's .yml file is missing, fall back to its name instead of failing.
     private static PageContent orDefault(PageContent page, String name) {
-        return (page == null) ? new PageContent(name, name, null) : page;
+        return (page == null) ? new PageContent(name, name, null, null) : page;
     }
 }

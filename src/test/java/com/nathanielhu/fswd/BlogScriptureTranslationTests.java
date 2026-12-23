@@ -40,7 +40,8 @@ import com.nathanielhu.fswd.user.UserAccountRepository;
 /**
  * The Blog and Scripture pages in Traditional Chinese, including the words their scripts show. English is what
  * PageControllerTests checks; it's only checked here where a text could have changed by being translated. The
- * posts, scriptures and the heading and intro of each page (blog.yml, scripture.yml) aren't translated.
+ * posts and scriptures aren't translated; the heading and intro of each page come from blog.yml and scripture.yml
+ * (see ContentTranslationTests).
  */
 @SpringBootTest
 @AutoConfigureMockMvc
