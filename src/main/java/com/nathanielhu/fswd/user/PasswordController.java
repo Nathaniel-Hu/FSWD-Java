@@ -72,6 +72,7 @@ public class PasswordController {
     // The page shows an explanation instead of the form if the link doesn't work
     private String showForm(String token, Model model, HttpServletResponse response) {
         model.addAttribute("linkWorks", links.isValid(token));
+        model.addAttribute("linkMinutes", PasswordLinkService.LIFETIME.toMinutes());
         // The address contains the secret token, so don't pass it on to sites linked from the page
         response.setHeader("Referrer-Policy", "no-referrer");
         return "new-password";

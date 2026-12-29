@@ -9,7 +9,8 @@ import jakarta.validation.constraints.Size;
 /**
  * The JSON body for adding a scripture ({@code POST /api/scriptures}) or replacing one
  * ({@code PUT /api/scriptures/{id}}). The annotations are checked before the request reaches
- * the controller; a failed check returns 400.
+ * the controller; a failed check returns 400, with messages in the visitor's language (the {@code validation.*}
+ * messages).
  *
  * <p>An edit replaces the whole scripture, so a PUT must send every field: one left out
  * (like the note) is saved as empty.
@@ -20,16 +21,18 @@ import jakarta.validation.constraints.Size;
  * </pre>
  */
 public record ScriptureRequest(
-        @NotBlank @Size(max = Scripture.BOOK_MAX) String book,
-        @NotNull @Positive Integer chapter,
-        @NotNull @Positive Integer verseStart,
-        @Positive Integer verseEnd,
-        @NotBlank @Size(max = Scripture.TEXT_MAX) String text,
-        @Size(max = Scripture.TRANSLATION_MAX) String translation,
-        @Size(max = Scripture.NOTE_MAX) String note) {
+        @NotBlank(message = "{validation.blank}")
+        @Size(max = Scripture.BOOK_MAX, message = "{validation.maxLength}") String book,
+        @NotNull(message = "{validation.number}") @Positive(message = "{validation.positive}") Integer chapter,
+        @NotNull(message = "{validation.number}") @Positive(message = "{validation.positive}") Integer verseStart,
+        @Positive(message = "{validation.positive}") Integer verseEnd,
+        @NotBlank(message = "{validation.blank}")
+        @Size(max = Scripture.TEXT_MAX, message = "{validation.maxLength}") String text,
+        @Size(max = Scripture.TRANSLATION_MAX, message = "{validation.maxLength}") String translation,
+        @Size(max = Scripture.NOTE_MAX, message = "{validation.maxLength}") String note) {
 
     /** Reported as the field "verseRangeValid" when verseEnd comes before verseStart. */
-    @AssertTrue(message = "verseEnd must not be less than verseStart")
+    @AssertTrue(message = "{validation.verseOrder}")
     public boolean isVerseRangeValid() {
         return verseStart == null || verseEnd == null || verseEnd >= verseStart;
     }

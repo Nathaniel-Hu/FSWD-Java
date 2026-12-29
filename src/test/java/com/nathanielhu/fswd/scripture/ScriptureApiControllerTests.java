@@ -143,7 +143,7 @@ class ScriptureApiControllerTests {
                 .andExpect(jsonPath("$.errors.book").exists())
                 .andExpect(jsonPath("$.errors.chapter").exists())
                 .andExpect(jsonPath("$.errors.text").exists())
-                .andExpect(jsonPath("$.errors.verseRangeValid").value("verseEnd must not be less than verseStart"));
+                .andExpect(jsonPath("$.errors.verseRangeValid").value("Must not be less than the first verse."));
     }
 
     // ---------- Editing (PUT) ----------

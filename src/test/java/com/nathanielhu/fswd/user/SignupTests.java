@@ -155,7 +155,7 @@ class SignupTests {
         // The hash itself is not a password
         logIn("alice", account("alice").getPasswordHash()).andExpect(unauthenticated());
 
-        confirm(token).andExpect(content().string(containsString("This link doesn't work any more")));
+        confirm(token).andExpect(content().string(containsString("This link doesn&#39;t work any more")));
     }
 
     @Test

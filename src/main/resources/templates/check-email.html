@@ -1,26 +1,28 @@
 <!DOCTYPE html>
 <!-- Shown after signing up, and when logging in before the email is confirmed (see ConfirmEmailController). -->
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-    <head th:replace="~{fragments/layout :: head('Confirm your email')}"></head>
+<html lang="en" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
+    <head th:replace="~{fragments/layout :: head(#{confirmEmail.title})}"></head>
     <body>
         <header th:replace="~{fragments/layout :: header('check-email')}"></header>
 
         <main>
-            <h1>Confirm your email</h1>
+            <h1 th:text="#{confirmEmail.title}">Confirm your email</h1>
 
-            <p>
-                We've sent a link to <strong th:text="${email}">you@example.com</strong>.
-                Open it to confirm your address; then you can log in.
-            </p>
-            <p>
-                Nothing there? Check your spam folder, or wait a minute and send it again.
-                If the address is wrong, <a th:href="@{/signup}">sign up again</a> with the same username and password.
-            </p>
-            <p role="status" th:if="${param.sent}">If the last link was more than a minute ago, we've sent a new one.</p>
-            <p class="form-error" role="alert" th:if="${param.tooMany}">We've sent too many links. Please try again later.</p>
+            <!-- The parts of a sentence are on one line with nothing between them; the spaces are in the messages -->
+            <p><span th:text="#{checkEmail.sent.before}">We've sent a link to </span><strong
+               th:text="${email}">you@example.com</strong><span th:text="#{checkEmail.sent.after}">. Open it to confirm
+               your address; then you can log in.</span></p>
+            <p><span th:text="#{checkEmail.help.before}">Nothing there? Check your spam folder, or wait a minute and send
+               it again. If the address is wrong, </span><a th:href="@{/signup}"
+               th:text="#{checkEmail.help.link}">sign up again</a><span th:text="#{checkEmail.help.after}"> with the same
+               username and password.</span></p>
+            <p role="status" th:if="${param.sent}"
+               th:text="#{checkEmail.resent}">If the last link was more than a minute ago, we've sent a new one.</p>
+            <p class="form-error" role="alert" th:if="${param.tooMany}"
+               th:text="#{checkEmail.tooMany}">We've sent too many links. Please try again later.</p>
 
             <form method="post" th:action="@{/check-email}">
-                <button class="button" type="submit">Send again</button>
+                <button class="button" type="submit" th:text="#{checkEmail.send}">Send again</button>
             </form>
         </main>
 

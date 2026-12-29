@@ -1,8 +1,11 @@
 package com.nathanielhu.fswd.user;
 
+import java.util.Locale;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
@@ -11,8 +14,11 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.stereotype.Component;
 
+import com.nathanielhu.fswd.i18n.SupportedLocales;
+
 /**
- * Emails the links for confirming an email address and setting a new password. Without a mail
+ * Emails the links for confirming an email address and setting a new password, in the language the
+ * visitor was using (the texts are in the message files, {@code email.*}). Without a mail
  * server (MAIL_HOST) the emails are printed in the log instead, so this can be tried during development.
  *
  * <p>Emails are sent in the background ({@code @Async}), so the page doesn't wait for the mail
@@ -28,9 +34,12 @@ public class AccountMailer {
     private final String mailHost;
     private final String from;
     private final String baseUrl;
+    private final MessageSource messages;
 
     AccountMailer(JavaMailSender mailSender, @Value("${spring.mail.host}") String mailHost,
-            @Value("${app.mail-from}") String from, @Value("${app.base-url}") String baseUrl) {
+            @Value("${app.mail-from}") String from, @Value("${app.base-url}") String baseUrl,
+            MessageSource messages) {
+        this.messages = messages;
         this.mailSender = mailSender;
         this.mailHost = mailHost;
         this.from = from;
@@ -39,31 +48,12 @@ public class AccountMailer {
 
     @Async
     public void sendConfirmationLink(EmailedLink link) {
-        send(link, "Confirm your email address", """
-                Hi %s,
-
-                Use this link to confirm that this is your email address:
-
-                %s
-
-                The link expires in %d hours. If you didn't ask for it, you can ignore this email.
-                """.formatted(link.username(), url("/confirm-email", link),
-                EmailConfirmationService.LIFETIME.toHours()));
+        send(link, "email.confirm", url("/confirm-email", link), EmailConfirmationService.LIFETIME.toHours());
     }
 
     @Async
     public void sendPasswordLink(EmailedLink link) {
-        send(link, "Set a new password", """
-                Hi %s,
-
-                Use this link to set a new password for your account:
-
-                %s
-
-                The link works once and expires in %d minutes. If you didn't ask for it, you can \
-                ignore this email: your password stays the same.
-                """.formatted(link.username(), url("/new-password", link),
-                PasswordLinkService.LIFETIME.toMinutes()));
+        send(link, "email.password", url("/new-password", link), PasswordLinkService.LIFETIME.toMinutes());
     }
 
     // The site's address comes from configuration, not from the request: an attacker can fake the
@@ -72,7 +62,13 @@ public class AccountMailer {
         return baseUrl + path + "?token=" + link.token();
     }
 
-    private void send(EmailedLink link, String subject, String text) {
+    // The email is in the language of the request that asked for it (see LocaleConfig). The subject and
+    // text are the messages "<name>.subject" and "<name>.body"; the text can use the username, the link
+    // and how long the link works.
+    private void send(EmailedLink link, String name, String url, long lifetime) {
+        Locale locale = SupportedLocales.current();
+        String subject = messages.getMessage(name + ".subject", null, locale);
+        String text = messages.getMessage(name + ".body", new Object[] { link.username(), url, lifetime }, locale);
         if (mailHost.isBlank()) {
             log.warn("MAIL_HOST isn't set, so this email to {} was not sent:\n{}", link.email(), text);
             return;

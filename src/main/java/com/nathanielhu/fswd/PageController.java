@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import com.nathanielhu.fswd.blog.BlogPostService;
 import com.nathanielhu.fswd.comment.CommentService;
 import com.nathanielhu.fswd.content.PagesProperties;
+import com.nathanielhu.fswd.i18n.SupportedLocales;
 import com.nathanielhu.fswd.limits.AttemptLimits;
 import com.nathanielhu.fswd.scripture.ScriptureService;
 import com.nathanielhu.fswd.user.BlockService;
@@ -60,7 +61,7 @@ public class PageController {
 
     @GetMapping("/projects")
     public String projects(Model model) {
-        model.addAttribute("page", pages.projects());
+        model.addAttribute("page", pages.projects().in(SupportedLocales.current()));
         return "projects";
     }
 
@@ -70,7 +71,7 @@ public class PageController {
      */
     @GetMapping("/blog")
     public String blog(Model model, HttpServletRequest request) {
-        model.addAttribute("page", pages.blog());
+        model.addAttribute("page", pages.blog().in(SupportedLocales.current()));
         model.addAttribute("posts", posts.findAll());
         model.addAttribute("comments", comments.findAllByPost());
         model.addAttribute("isAdmin", request.isUserInRole("ADMIN"));
@@ -79,7 +80,7 @@ public class PageController {
 
     @GetMapping("/resume")
     public String resume(Model model) {
-        model.addAttribute("page", pages.resume());
+        model.addAttribute("page", pages.resume().in(SupportedLocales.current()));
         return "resume";
     }
 
@@ -90,7 +91,7 @@ public class PageController {
      */
     @GetMapping("/scripture")
     public String scripture(Model model, HttpServletRequest request) {
-        model.addAttribute("page", pages.scripture());
+        model.addAttribute("page", pages.scripture().in(SupportedLocales.current()));
         model.addAttribute("scripture", scriptures.random().orElse(null));
         model.addAttribute("isAdmin", request.isUserInRole("ADMIN"));
         return "scripture";
@@ -208,7 +209,7 @@ public class PageController {
     // tab is "feed", "followers", "following" or "blocked": the template shows that tab's content and marks its link.
     // query is the search text, which the search box shows again; the search form goes back to the tab's own address.
     private String discoverTab(String tab, String query, Model model) {
-        model.addAttribute("page", pages.discover());
+        model.addAttribute("page", pages.discover().in(SupportedLocales.current()));
         model.addAttribute("tab", tab);
         model.addAttribute("tabPath", tabPath(tab));
         model.addAttribute("query", query == null ? "" : query.strip());

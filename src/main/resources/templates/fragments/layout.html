@@ -3,10 +3,10 @@
     Shared page pieces, pulled into each page with th:replace:
       head(title)          - <head> with the theme script, stylesheet and page title
       header(activePage)   - sticky nav bar; activePage highlights the matching link. "Discover" and "My Account" need a login.
-                             Also shows "Log in", or the username and "Log out" (see LoginModelAdvice)
+                             Also shows "Log in", or the username and "Log out" (see LoginModelAdvice), and the language button
       footer               - "Contact Me" section, filled in from profile.yml
 -->
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
     <head th:fragment="head(title)">
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -26,44 +26,55 @@
     </head>
     <body>
         <header class="site-header" th:fragment="header(activePage)">
-            <nav class="site-nav" aria-label="Main">
+            <nav class="site-nav" aria-label="Main" th:aria-label="#{nav.label}">
                 <ul class="nav-links">
-                    <li><a th:href="@{/}" th:aria-current="${activePage == 'home'} ? 'page'">Home</a></li>
-                    <li><a th:href="@{/projects}" th:aria-current="${activePage == 'projects'} ? 'page'">Projects</a></li>
-                    <li><a th:href="@{/blog}" th:aria-current="${activePage == 'blog'} ? 'page'">Blog</a></li>
-                    <li><a th:href="@{/resume}" th:aria-current="${activePage == 'resume'} ? 'page'">Resume</a></li>
-                    <li><a th:href="@{/scripture}" th:aria-current="${activePage == 'scripture'} ? 'page'">Scripture</a></li>
-                    <li th:if="${username != null}"><a th:href="@{/discover}" th:aria-current="${activePage == 'discover'} ? 'page'">Discover</a></li>
-                    <li th:if="${username != null}"><a th:href="@{/account}" th:aria-current="${activePage == 'account'} ? 'page'">My Account</a></li>
+                    <li><a th:href="@{/}" th:aria-current="${activePage == 'home'} ? 'page'" th:text="#{nav.home}">Home</a></li>
+                    <li><a th:href="@{/projects}" th:aria-current="${activePage == 'projects'} ? 'page'" th:text="#{nav.projects}">Projects</a></li>
+                    <li><a th:href="@{/blog}" th:aria-current="${activePage == 'blog'} ? 'page'" th:text="#{nav.blog}">Blog</a></li>
+                    <li><a th:href="@{/resume}" th:aria-current="${activePage == 'resume'} ? 'page'" th:text="#{nav.resume}">Resume</a></li>
+                    <li><a th:href="@{/scripture}" th:aria-current="${activePage == 'scripture'} ? 'page'" th:text="#{nav.scripture}">Scripture</a></li>
+                    <li th:if="${username != null}"><a th:href="@{/discover}" th:aria-current="${activePage == 'discover'} ? 'page'" th:text="#{nav.discover}">Discover</a></li>
+                    <li th:if="${username != null}"><a th:href="@{/account}" th:aria-current="${activePage == 'account'} ? 'page'" th:text="#{nav.account}">My Account</a></li>
                 </ul>
                 <!-- "from" is the page to come back to after logging in or out (see ReturnPage) -->
                 <div class="nav-actions" th:with="from=${activePage == 'home' ? '/' : '/' + activePage}">
                     <a class="nav-button" th:if="${username == null and activePage != 'login' and activePage != 'signup'}"
-                       th:href="@{/login(from=${from})}">Log in</a>
+                       th:href="@{/login(from=${from})}" th:text="#{nav.login}">Log in</a>
                     <th:block th:if="${username != null}">
-                        <span class="nav-username" th:title="|Logged in as ${username}|" th:text="${username}">username</span>
+                        <span class="nav-username" th:title="#{nav.loggedInAs(${username})}" th:text="${username}">username</span>
                         <form method="post" th:action="@{/logout}">
                             <input type="hidden" name="from" th:value="${from}">
-                            <button class="nav-button" type="submit">Log out</button>
+                            <button class="nav-button" type="submit" th:text="#{nav.logout}">Log out</button>
                         </form>
                     </th:block>
-                    <button id="theme-toggle" class="nav-button" type="button">Toggle theme</button>
+                    <!-- Switches to the other language and comes back here (see LanguageController) -->
+                    <form method="post" th:action="@{/language}"
+                          th:with="chinese=${#locale.language == 'zh'}">
+                        <input type="hidden" name="lang" th:value="${chinese} ? 'en' : 'zh-TW'">
+                        <input type="hidden" name="from" th:value="${currentPath ?: from}">
+                        <button class="nav-button" type="submit" th:lang="${chinese} ? 'en' : 'zh-TW'"
+                                th:title="#{nav.language.title}" th:text="#{nav.language.switchTo}">繁體中文</button>
+                    </form>
+                    <!-- js/theme.js sets the button's text from these (it changes with the theme) -->
+                    <button id="theme-toggle" class="nav-button" type="button" th:text="#{nav.theme.toggle}"
+                            th:data-light="#{nav.theme.light}" th:data-dark="#{nav.theme.dark}"
+                            th:data-to-light="#{nav.theme.toLight}" th:data-to-dark="#{nav.theme.toDark}">Toggle theme</button>
                 </div>
             </nav>
         </header>
 
         <footer class="contact" th:fragment="footer">
-            <h2>Contact Me</h2>
+            <h2 th:text="#{footer.title}">Contact Me</h2>
             <ul>
                 <li th:if="${profile.contact.hasEmail()}">
                     <span class="contact-icon" aria-hidden="true" th:style="'--icon: url(' + @{/icons/email.svg} + ')'"></span>
-                    Email: <a th:href="|mailto:${profile.contact.email}|" th:text="${profile.contact.email}">you@example.com</a>
+                    <span th:text="#{footer.email}">Email:</span> <a th:href="|mailto:${profile.contact.email}|" th:text="${profile.contact.email}">you@example.com</a>
                 </li>
                 <li th:each="link : ${profile.contact.links}">
                     <span class="contact-icon" aria-hidden="true" th:if="${link.hasIcon()}"
                           th:classappend="|icon-${link.icon}|"
                           th:style="'--icon: url(' + @{/icons/{name}.svg(name=${link.icon})} + ')'"></span>
-                    <span th:text="|${link.label}:|">Link:</span>
+                    <span th:text="#{footer.label(${link.label})}">Link:</span>
                     <a th:href="${link.url}" th:text="${link.text}" target="_blank" rel="noopener">example.com</a>
                 </li>
             </ul>

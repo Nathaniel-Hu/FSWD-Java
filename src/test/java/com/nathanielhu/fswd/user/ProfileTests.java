@@ -38,11 +38,11 @@ import org.springframework.transaction.annotation.Transactional;
 class ProfileTests {
 
     // A new account: only the email is private
-    private static final ProfileForm NEW = new ProfileForm(null, null, null, null, null,
+    private static final ProfileForm NEW = new ProfileForm(null, null, null, null, null, null, null, null,
             false, false, false, false, false, true);
 
     // After saving the form with nothing filled in or ticked
-    private static final ProfileForm EMPTY = new ProfileForm(null, null, null, null, null,
+    private static final ProfileForm EMPTY = new ProfileForm(null, null, null, null, null, null, null, null,
             false, false, false, false, false, false);
 
     @Autowired
@@ -81,6 +81,7 @@ class ProfileTests {
                 .andExpect(redirectedUrl("/account?profileSaved"));
 
         assertThat(savedProfile("alice")).isEqualTo(new ProfileForm("Alice", "O'Neil", "Toronto, Canada",
+                null, null, null,
                 "https://www.linkedin.com/in/alice", "https://github.com/alice",
                 false, false, false, false, false, false));
         assertThat(savedProfile("bob")).isEqualTo(NEW);
@@ -107,7 +108,7 @@ class ProfileTests {
                 .andExpect(redirectedUrl("/account?profileSaved"));
 
         // Only the ticked one is private
-        assertThat(savedProfile("alice")).isEqualTo(new ProfileForm(null, null, null, null, null,
+        assertThat(savedProfile("alice")).isEqualTo(new ProfileForm(null, null, null, null, null, null, null, null,
                 checkbox.equals("firstNamePrivate"), checkbox.equals("lastNamePrivate"),
                 checkbox.equals("locationPrivate"), checkbox.equals("linkedinPrivate"),
                 checkbox.equals("githubPrivate"), checkbox.equals("emailPrivate")));

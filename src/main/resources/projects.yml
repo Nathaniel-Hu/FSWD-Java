@@ -1,4 +1,5 @@
 # Content for the Projects page (/projects).
+# The English text comes first, then the Traditional Chinese under "zh-tw".
 # Edit the values below and save; with DevTools the running app picks up changes automatically.
 pages:
     projects:
@@ -12,3 +13,12 @@ pages:
         # Leave a blank line between paragraphs; single line breaks are joined with a space.
         intro: |
             Coming soon: a showcase of things I've built.
+
+        # Traditional Chinese (繁體中文), shown when the page is switched to Chinese.
+        # Same fields as above; leave one out, or empty, to show the English text instead.
+        zh-tw:
+            page-title: 專案
+            heading: 專案
+            # Placeholder: replace with the Chinese intro
+            intro: |
+                【待補】專案頁面的簡介。

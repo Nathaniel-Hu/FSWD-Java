@@ -1,5 +1,6 @@
 # Personal information shown on the home page.
-# Edit the values below and save; with DevTools the running app picks up changes automatically.
+# The English text comes first, then the Traditional Chinese under "zh-tw"; the contact details are
+# shared by both. Edit the values below and save; with DevTools the running app picks up changes automatically.
 profile:
     # Shown in the browser tab
     page-title: Hello World
@@ -29,7 +30,20 @@ profile:
     learn_more: |
         Learn more about me by exploring this website or reaching out to me via the "Contact
         Me" section.
-    
+
+    # Traditional Chinese (繁體中文), shown when the page is switched to Chinese.
+    # Same fields as above; leave one out, or empty, to show the English text instead.
+    # Placeholders: replace them with the Chinese text.
+    zh-tw:
+        page-title: 【待補】瀏覽器分頁標題
+        greeting: 【待補】問候語
+        about: |
+            【待補】「關於我」的第一段。
+
+            【待補】「關於我」的第二段。
+        learn_more: |
+            【待補】「了解更多」的內容。
+
     # Contact section at the bottom of the page.
     # Leave email empty ("") to hide it; add, remove or reorder links freely.
     # "icon" is optional: the name of a logo in src/main/resources/static/icons

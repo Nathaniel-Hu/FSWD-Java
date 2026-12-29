@@ -175,7 +175,7 @@ class FollowTests {
                         ">Unfollow</button>")))
                 .andExpect(content().string(not(containsString("<dd>alice</dd>"))))
                 .andExpect(content().string(not(containsString(FOLLOW_BOB))))
-                .andExpect(content().string(not(containsString("You aren't following anyone yet."))));
+                .andExpect(content().string(not(containsString("You aren&#39;t following anyone yet."))));
     }
 
     @Test
@@ -210,7 +210,7 @@ class FollowTests {
     @Test
     void theFollowingTabSaysWhenNobodyIsFollowed() throws Exception {
         mockMvc.perform(get("/discover/following").with(user("alice")))
-                .andExpect(content().string(containsString("You aren't following anyone yet.")))
+                .andExpect(content().string(containsString("You aren&#39;t following anyone yet.")))
                 .andExpect(content().string(not(containsString(UNFOLLOW_BOB))));
     }
 
@@ -246,7 +246,8 @@ class FollowTests {
     void privateDetailsAreLeftOutOfFollowersAndFollowingToo() throws Exception {
         var bob = repository.findByUsername("bob").orElseThrow();
         bob.setTagsPrivate(true);
-        bob.setProfile(new ProfileForm("Bobby", "Builder", null, null, null, false, true, false, false, false, true));
+        bob.setProfile(new ProfileForm("Bobby", "Builder", null, null, null, null, null, null,
+                false, true, false, false, false, true));
         repository.saveAndFlush(bob);
         follow("alice", "bob");
         follow("bob", "alice"); // So bob is both followed and a follower

@@ -10,7 +10,7 @@
       "Delete" on a comment         -> DELETE /api/posts/{id}/comments/{commentId}
     Hiding these from others is only for tidiness: SecurityConfig and CommentService are what stop them using the API.
 -->
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="en" th:lang="${#locale.toLanguageTag()}" xmlns:th="http://www.thymeleaf.org">
     <head th:replace="~{fragments/layout :: head(${page.pageTitle})}"></head>
     <body>
         <header th:replace="~{fragments/layout :: header('blog')}"></header>
@@ -27,25 +27,25 @@
                 The CSRF token proves the request comes from this page, not another site.
             -->
             <section class="blog-admin" th:if="${isAdmin}">
-                <h2 id="blog-form-heading">Write a post</h2>
+                <h2 id="blog-form-heading" th:text="#{blog.form.new}">Write a post</h2>
                 <form id="blog-form" class="blog-form" novalidate
                       th:data-api="@{/api/posts}"
                       th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}">
                     <label class="field">
-                        Title
+                        <span th:text="#{blog.form.title}">Title</span>
                         <input name="title" type="text" required maxlength="150">
                         <span class="field-error" data-error-for="title"></span>
                     </label>
 
                     <label class="field">
-                        Post
+                        <span th:text="#{blog.form.body}">Post</span>
                         <textarea name="body" rows="10" required maxlength="20000"></textarea>
                         <span class="field-error" data-error-for="body"></span>
                     </label>
 
                     <div class="form-actions">
-                        <button id="blog-form-submit" class="button" type="submit">Publish post</button>
-                        <button id="blog-form-cancel" class="button" type="button" hidden>Cancel editing</button>
+                        <button id="blog-form-submit" class="button" type="submit" th:text="#{blog.form.publish}">Publish post</button>
+                        <button id="blog-form-cancel" class="button" type="button" hidden th:text="#{blog.form.cancel}">Cancel editing</button>
                         <p id="blog-form-status" class="form-status" role="status"></p>
                     </div>
                 </form>
@@ -56,48 +56,51 @@
             <article class="blog-post" th:each="post : ${posts}" th:id="|post-${post.id}|" th:data-id="${post.id}">
                 <h2 class="blog-post-title" th:text="${post.title}">Post title</h2>
                 <time class="blog-post-date" th:datetime="${post.createdAt}"
-                      th:text="${#temporals.format(post.createdAt, 'd MMMM yyyy')}">1 January 2026</time>
+                      th:text="${#temporals.format(post.createdAt, #messages.msg('date.format'))}">1 January 2026</time>
                 <div class="blog-post-body" th:text="${post.body}">Post text.</div>
                 <div class="blog-post-controls" th:if="${isAdmin}">
                     <button class="button" type="button" data-action="edit"
-                            th:aria-label="|Edit ${post.title}|">Edit</button>
+                            th:aria-label="#{blog.edit.aria(${post.title})}" th:text="#{blog.edit}">Edit</button>
                     <button class="button button-danger" type="button" data-action="delete"
-                            th:aria-label="|Delete ${post.title}|">Delete</button>
+                            th:aria-label="#{blog.delete.aria(${post.title})}" th:text="#{blog.delete}">Delete</button>
                 </div>
 
-                <section class="comments" th:aria-label="|Comments on ${post.title}|"
+                <section class="comments" th:aria-label="#{blog.comments.aria(${post.title})}"
                          th:data-api="@{/api/posts/{id}/comments(id=${post.id})}">
-                    <h3>Comments</h3>
+                    <h3 th:text="#{blog.comments}">Comments</h3>
                     <ul class="comment-list">
                         <li class="comment" th:each="comment : ${comments.get(post.id)}" th:data-id="${comment.id}">
                             <span class="comment-author" th:text="${comment.author}">username</span>
                             <time th:datetime="${comment.createdAt}"
-                                  th:text="${#temporals.format(comment.createdAt, 'd MMMM yyyy')}">1 January 2026</time>
+                                  th:text="${#temporals.format(comment.createdAt, #messages.msg('date.format'))}">1 January 2026</time>
                             <button class="comment-delete" type="button"
                                     th:if="${isAdmin or (username != null and comment.author == username)}"
-                                    th:aria-label="|Delete comment by ${comment.author}|">Delete</button>
+                                    th:aria-label="#{blog.comment.delete.aria(${comment.author})}"
+                                    th:text="#{blog.delete}">Delete</button>
                             <p class="comment-text" th:text="${comment.text}">Comment text.</p>
                         </li>
                     </ul>
 
                     <form class="comment-form" novalidate th:if="${username != null}">
                         <label class="field">
-                            Add a comment
+                            <span th:text="#{blog.comment.label}">Add a comment</span>
                             <textarea name="text" rows="2" required maxlength="2000"></textarea>
                         </label>
                         <div class="form-actions">
-                            <button class="button" type="submit">Add comment</button>
+                            <button class="button" type="submit" th:text="#{blog.comment.submit}">Add comment</button>
                             <p class="form-status" role="status"></p>
                         </div>
                     </form>
-                    <p class="comment-login" th:if="${username == null}">
-                        <a th:href="@{/login(from='/blog')}">Log in</a> or
-                        <a th:href="@{/signup(from='/blog')}">sign up</a> to comment.
-                    </p>
+                    <!-- One line with nothing between the parts, since Chinese has no spaces between words -->
+                    <p class="comment-login" th:if="${username == null}"><a th:href="@{/login(from='/blog')}"
+                       th:text="#{blog.comment.login}">Log in</a><span th:text="#{blog.comment.or}"> or </span><a
+                       th:href="@{/signup(from='/blog')}" th:text="#{blog.comment.signup}">sign up</a><span
+                       th:text="#{blog.comment.after}"> to comment.</span></p>
                 </section>
             </article>
 
-            <p id="blog-empty" class="blog-empty" th:hidden="${!posts.isEmpty()}">No posts have been written yet.</p>
+            <p id="blog-empty" class="blog-empty" th:hidden="${!posts.isEmpty()}"
+               th:text="#{blog.empty}">No posts have been written yet.</p>
         </main>
 
         <footer th:replace="~{fragments/layout :: footer}"></footer>
@@ -107,12 +110,31 @@
             <li class="comment">
                 <span class="comment-author"></span>
                 <time></time>
-                <button class="comment-delete" type="button" aria-label="Delete your comment">Delete</button>
+                <button class="comment-delete" type="button" aria-label="Delete your comment"
+                        th:aria-label="#{blog.comment.deleteOwn.aria}" th:text="#{blog.delete}">Delete</button>
                 <p class="comment-text"></p>
             </li>
         </template>
+        <!--
+            The scripts' words, in the page's language. A message with '{0}' gets it back as is, for the script to fill in
+            (with a title, say); BlogScriptureTranslationTests checks that every word a script reads is here.
+        -->
         <script th:if="${username != null}" th:src="@{/js/comments.js}" src="../static/js/comments.js"
-                th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"></script>
-        <script th:if="${isAdmin}" th:src="@{/js/blog.js}" src="../static/js/blog.js"></script>
+                th:data-csrf-header="${_csrf.headerName}" th:data-csrf-token="${_csrf.token}"
+                th:data-login-expired="#{blog.js.loginExpired}" th:data-added="#{comments.js.added}"
+                th:data-invalid="#{comments.js.invalid('{0}')}" th:data-invalid-default="#{comments.js.invalidDefault}"
+                th:data-post-deleted="#{comments.js.postDeleted}" th:data-deleted="#{comments.js.deleted}"
+                th:data-empty="#{comments.js.empty}" th:data-add-failed="#{comments.js.addFailed}"
+                th:data-delete-confirm="#{comments.js.deleteConfirm}"
+                th:data-delete-failed="#{comments.js.deleteFailed}"></script>
+        <script th:if="${isAdmin}" th:src="@{/js/blog.js}" src="../static/js/blog.js"
+                th:data-login-expired="#{blog.js.loginExpired}" th:data-fix-fields="#{blog.js.fixFields}"
+                th:data-blank="#{validation.blank}" th:data-new-heading="#{blog.form.new}"
+                th:data-publish="#{blog.form.publish}" th:data-edit-heading="#{blog.js.editHeading('{0}')}"
+                th:data-save-changes="#{blog.js.saveChanges}" th:data-post-gone="#{blog.js.postGone}"
+                th:data-save-failed="#{blog.js.saveFailed}" th:data-discard-confirm="#{blog.js.discardConfirm}"
+                th:data-post-missing="#{blog.js.postMissing}"
+                th:data-delete-confirm="#{blog.js.deleteConfirm('{0}')}" th:data-deleted="#{blog.js.deleted('{0}')}"
+                th:data-edit-failed="#{blog.js.editFailed}" th:data-delete-failed="#{blog.js.deleteFailed}"></script>
     </body>
 </html>

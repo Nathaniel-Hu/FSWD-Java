@@ -132,7 +132,7 @@ class PasswordLinkTests {
         assertPasswordIs("New-passw0rd");
         mockMvc.perform(formLogin("/login").user("alice").password("old-password")).andExpect(unauthenticated());
 
-        setPassword(token, "Third-passw0rd").andExpect(content().string(containsString("This link doesn't work")));
+        setPassword(token, "Third-passw0rd").andExpect(content().string(containsString("This link doesn&#39;t work")));
         assertPasswordIs("New-passw0rd");
     }
 

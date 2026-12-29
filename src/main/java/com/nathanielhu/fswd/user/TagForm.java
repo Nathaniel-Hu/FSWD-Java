@@ -11,12 +11,14 @@ import jakarta.validation.constraints.Size;
  *
  * <p>Besides letters and numbers, the few characters in names like C++, C#, .NET, R&amp;D or
  * O'Reilly are allowed. Pages escape tags when showing them, so none of these can do harm.
+ *
+ * <p>The messages are keys in the message files ({@code {key}}), so they're shown in the visitor's language.
  */
 public record TagForm(
-        @NotNull(message = "Enter a tag.")
-        @Size(max = UserAccount.TAG_MAX, message = "Use at most {max} characters.")
+        @NotNull(message = "{validation.tag.required}")
+        @Size(max = UserAccount.TAG_MAX, message = "{validation.maxLength}")
         @Pattern(regexp = "(?=.*[\\p{L}\\p{N}])[\\p{L}\\p{N} +#.&'-]*",
-                message = "Use letters, numbers, spaces and + # . & ' - only, with at least one letter or number.")
+                message = "{validation.tag.chars}")
         String tag) {
 
     public TagForm {
